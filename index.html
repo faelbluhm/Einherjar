@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einherjar</title>
+<meta name="description" content="Einherjar, a magical medieval board game that mixes chess, xiangqi and shogi on a 9x9 board with castles. You play against the AI with King, Guard, Valkyrie summoned from the hand, Mage, Rook, Knight, Harpy and Soldiers, or with two peoples, the Sky Kingdom and the Earth Clan. There are four versions: the official one, with the Valkyrie and reinforcements that enter next to your pieces, and three older ones. With the hand, a captured Soldier changes sides and returns to the board. Starry night sky, golden details, round pieces with drawings, and a board of squares or lines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game, warm and calm
+   IDEA the wooden board on the table, the opponent across it
+   PICTURE the live 9x10 board taking the first screen, castle and divisa in xiangqi red
+   COLOUR white or night ground, wood board, ink, xiangqi red accent, yellow last move, blue selection
+   TYPE Archivo 800 + Inter
+   LAYOUT laptop: board left, controls and moves right; phone: status, board, buttons, settings */
+:root{color-scheme:dark;--bg:#141229;--ink:#f1e8d4;--mut:#b9ae93;--line:#38335f;--panel:#1d1a3b;--acc:#d9b25c;--gold:#f3d27a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1.2px 1.2px at 12% 18%,#fff9 60%,transparent 61%),radial-gradient(1px 1px at 78% 12%,#fff8 60%,transparent 61%),radial-gradient(1.4px 1.4px at 44% 6%,#f3d27a 60%,transparent 61%),radial-gradient(1px 1px at 90% 44%,#fff7 60%,transparent 61%),radial-gradient(1.2px 1.2px at 6% 62%,#fff7 60%,transparent 61%),radial-gradient(1px 1px at 64% 78%,#fff6 60%,transparent 61%),radial-gradient(1.3px 1.3px at 30% 92%,#f3d27a 60%,transparent 61%),radial-gradient(ellipse at 50% -10%,#2b2663,transparent 60%),var(--bg);background-size:520px 520px,610px 610px,700px 700px,480px 480px,560px 560px,650px 650px,590px 590px,100% 100%,auto;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:Cinzel,Georgia,serif;letter-spacing:.01em;line-height:1.05;margin:0;color:var(--gold)}
+h2{font-size:20px;margin-bottom:10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,14px);display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin-bottom:8px}
+.top h1{white-space:nowrap}
+.top h1{font-size:clamp(30px,4vw,40px)}
+#status{font-weight:600;font-size:17px;min-height:27px}
+#status.win{color:#9ee493}#status.lose{color:#ff8f8f}
+.hand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:14px;color:var(--mut);min-height:0}
+.hand:empty{display:none}
+.chip{min-height:36px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--acc);color:#1b1630;border-color:var(--acc);box-shadow:0 0 12px #f3d27a88}
+.chip:disabled{opacity:.6}
+.tray{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:6px 10px;border:3px solid;border-radius:10px;box-shadow:inset 0 2px 7px rgba(0,0,0,.35),0 0 10px #f3d27a22}
+.tlab{font:700 12px/1.15 Cinzel,Georgia,serif;letter-spacing:.04em;text-transform:uppercase;width:64px;flex:none}
+.slots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.slot{position:relative;display:inline-grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:8px;background:rgba(0,0,0,.13);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+button.slot{cursor:pointer}
+.slot.on{background:#f3d27a;box-shadow:0 0 0 3px #f3d27a,0 0 14px #f3d27acc}
+.slot.locked svg{opacity:.5}
+.slot:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cnt{position:absolute;right:-3px;bottom:-3px;min-width:20px;padding:1px 5px;border-radius:9px;background:#1d1a16;color:#fff;font:700 12px/1.3 Inter,sans-serif;text-align:center}
+.lk{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);padding:0 4px;border-radius:6px;background:#1d1a16cc;color:#fff;font:600 10px/1.4 Inter,sans-serif}
+.tempty{font-size:13px;font-style:italic;opacity:.7}
+.caps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:30px;font-size:14px;color:var(--mut)}
+.caps b{font-weight:600;color:var(--ink);margin-right:4px}
+.tok{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font:800 12px/1 Archivo,Inter,sans-serif;border:1.5px solid}
+.tok.tw{background:var(--p1b);color:var(--p1i);border-color:var(--p1s)}
+.tok.tb{background:var(--p2b);color:var(--p2i);border-color:var(--p2s)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;border:1px solid rgba(0,0,0,.3);flex:none}
+.tok.wg::after{content:'';position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:#c8102e;border:1px solid #fff}
+#mvp{transition:transform .28s ease,opacity .28s ease}
+#capp{transition:opacity .2s ease .1s}
+#board{filter:drop-shadow(0 0 14px #f3d27a2e)}
+.spark{transform-box:fill-box;transform-origin:center;animation:spark .9s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(2.3)}}
+#board{display:block;width:100%;height:auto;color:var(--mut);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#board rect[data-i]{cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1630}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tut{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 10px}
+.tut h3{font-family:Cinzel,Georgia,serif;color:var(--gold);margin:0 0 6px;font-size:19px;line-height:1.2}
+.tut p{margin:6px 0;font-size:15px}
+.tut .tok{vertical-align:-6px;margin-right:4px}
+.tutn{font-size:13px;color:var(--mut)}
+.tut .task{font-weight:600;color:var(--gold)}
+.tut .ok{color:#9ee493;font-weight:600}
+.tut .bad{color:#ff8f8f;font-weight:600}
+.trow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.trow .btn{min-height:42px;padding:0 14px}
+body.tutmode #status,body.tutmode #capTop,body.tutmode #capBot,body.tutmode #handTop,body.tutmode .moves,body.tutmode #bHint,body.tutmode #bUndo,body.tutmode #bTut{display:none}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="app">
+<section>
+<div class="top"><h1>Einherjar</h1><span id="lvl" style="color:var(--mut);font-size:14px"></span></div>
+<p id="status" aria-live="polite"></p>
+<div id="tut" class="tut" aria-live="polite" hidden></div>
+<div class="caps" id="capTop"></div>
+<div class="hand" id="handTop"></div>
+<svg id="board" viewBox="0 0 384 424" role="img" aria-label="Einherjar board"></svg>
+<div class="hand" id="handBot"></div>
+<div class="caps" id="capBot"></div>
+<div class="acts">
+<button class="btn" id="bUndo">Undo move</button>
+<button class="btn" id="bHint">Hint</button>
+<button class="btn" id="bTut">Tutorial</button>
+<button class="btn pri" id="bNew">New game</button>
+</div>
+</section>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;cursor:pointer;white-space:nowrap}
+.seg input:checked+span{background:var(--acc);color:#1b1630;border-color:var(--acc)}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.moves{margin-top:18px}
+#moves{max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.9;font-variant-numeric:tabular-nums;min-height:52px}
+#moves span{padding:1px 4px;border-radius:5px;white-space:nowrap}
+#moves span.cur{background:var(--ink);color:var(--bg)}
+#moves em{color:var(--mut);font-style:normal;margin-left:4px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+details ul{padding-left:20px;margin:8px 0}
+details li{margin:5px 0}
+.ric{display:inline-block;vertical-align:-6px;margin-right:6px}
+.ric .tok{width:24px;height:24px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);vertical-align:middle}
+</style>
+<aside>
+<div class="card">
+<h2>Game</h2>
+<div id="cfg"></div>
+<p class="hint">The version and the side apply from the next "New game". Difficulty, board, colors and pieces change right away. Each side's territory is shown in a tone of its pieces' color. Each king's castle is shown in a stronger tone of its side's color, and on the line board also with the dotted "+" inside. On Classic wood, with no colors, each side's territory is the darker wood and the castle is marked by small corner brackets at its 4 corners. On the line board, the diagonal bands make each point light or dark, like chess squares: the Mage always moves along points of the same color.</p>
+</div>
+<div class="moves"><h2>Moves <span id="hintsUsed" style="font:400 14px Inter,sans-serif;color:var(--mut);margin-left:6px"></span></h2><div id="moves"></div></div>
+<details>
+<summary>Rules summary</summary>
+<ul id="rules2">
+<li><b>Goal:</b> leave your opponent with no legal move (checkmate or stalemate) or with only the King: a lone king surrenders.</li>
+<li><b>Board:</b> 9×9, and <span class="nm1">white</span> moves first. Rank 1: Rook, Knight, Mage, Guard, King, Guard, Mage, Knight, Rook. Rank 2: Harpies on c2 and g2. Rank 3: 9 Soldiers. The Valkyrie starts in the hand (in the older versions, the Dragon). <span class="nm2">Black</span> is the mirror image.</li>
+<li><b>Territory:</b> the 3 ranks where each side's pieces start (1 to 3 and 7 to 9), shown in a tone of that side's color.</li>
+<li><b>Castle:</b> the squares from d1 to f3 (d7 to f9 for <span class="nm2">black</span>). The King never leaves it.</li>
+<li><b><span class="ric" data-t="8"></span>K · King:</b> 1 square in any direction, only inside the castle.</li>
+<li><b><span class="ric" data-t="2"></span>G · Guard:</b> 1 square in a straight line.</li>
+<li><b><span class="ric" data-t="9"></span>V · Valkyrie:</b> in a straight line or diagonally, any number of squares. She starts in the hand and can only be summoned after you lose a piece that is not a Soldier (Rook, Knight, Mage, Guard or Harpy). She enters like every piece from the hand and, if captured, leaves the game. In the older versions, the Dragon takes her place: it moves the same and enters whenever you want, on an empty square in your territory.</li>
+<li><b><span class="ric" data-t="5"></span>M · Mage:</b> diagonally, any number of squares. In the versions with a hand, in its own territory it also moves or captures 1 square in a straight line, and so changes color.</li>
+<li><b><span class="ric" data-t="6"></span>R · Rook:</b> in a straight line, any number of squares.</li>
+<li><b><span class="ric" data-t="4"></span>N · Knight:</b> 1 square straight and then 1 diagonally outward (the "L"). It jumps over any piece, as in chess.</li>
+<li><b><span class="ric" data-t="7"></span>H · Harpy:</b> moves in a straight line without jumping. To capture, it jumps over exactly one piece.</li>
+<li><b><span class="ric" data-t="1"></span>S · Soldier:</b> moves and captures 1 square forward. In the opponent's territory, it moves and captures 1 square in a straight line, in any direction. If it leaves that territory, it goes back to moving only forward.</li>
+<li><b>The hand</b> (Official version): a captured Soldier goes to the hand of whoever captured it. On your turn, instead of moving, you can place a piece from your hand (Soldier or Valkyrie) on an empty square next to any piece of yours, the King included, and never inside a castle. No placed piece may put the opposing King in check, or act as the screen that lets your Harpy give check. In the story, the captured Soldier becomes a prisoner and reports to one of your troops; the Valkyrie descends from the sky when the first warrior falls; and no one crosses the walls of a castle.</li><li><b>No hand (old):</b> there is no hand for Soldiers: every captured piece leaves the game. The Dragon, which moves like the Valkyrie, starts in the hand and enters once, whenever you want, on an empty square in your territory.</li>
+<li><b>Capture:</b> a captured piece leaves the game. In the versions with a hand, a captured Soldier goes to the hand of whoever captured it.</li>
+<li><b>Draw:</b> the same position 3 times. In the Official version, if only one player gave check on every one of their moves since the position first appeared, that player loses (perpetual check). There is no castling, double step or en passant.</li>
+</ul>
+</details>
+</aside>
+</div>
+
+<script type="text/plain" id="eng">
+function createEngine(){
+  const PAWN=1,GUARD=2,WG=3,KNIGHT=4,BISHOP=5,ROOK=6,CANNON=7,KING=8,DRAGON=9;
+  const LET=['','P','G','P','N','B','R','C','K','D'];
+  const ORTH=[[1,0],[-1,0],[0,1],[0,-1]],DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+  const ALL8=ORTH.concat(DIAG);
+  const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+  const MATE=100000,INF=1e9;
+  const LV={1:{d:1},2:{d:2},3:{n:24000},4:{n:80000},5:{n:250000},6:{n:3000000}};
+  let H=10,N=90,OWN=5,PR=2;
+  const on=(f,r)=>f>=0&&f<9&&r>=0&&r<H;
+  const zone=(side,r)=>side===1?r<OWN:r>H-1-OWN;
+  const hi=side=>side===1?0:1;
+  const inPal=(f,r,side)=>f>=3&&f<=5&&(side===1?r<=2:r>=H-3);
+  const bStep=(o,side,r)=>o.bstep==='own'?(side===1?r<=2:r>=H-3):o.bstep==='enemy'?(side===1?r>=H-3:r<=2):false;
+  const canStep=(mode,dx,dy,side)=>mode==='k'?true:mode==='f'?(dx!==0&&dy!==0):mode==='g'?!(dy===-side&&dx!==0):(dx===0)!==(dy===0);
+  const sqName=i=>'abcdefghi'[i%9]+(((i/9)|0)+1);
+  const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
+  let TH=-1,NB=null,KT=null,KL=null,KS=null,RAYS=null,RK=null,FL=null,CHD=null;
+  function tables(){
+    if(TH===H)return;TH=H;
+    RK=new Int8Array(N);FL=new Int8Array(N);CHD=new Int8Array(N*N);
+    for(let i=0;i<N;i++){RK[i]=(i/9)|0;FL[i]=i%9;}
+    for(let a=0;a<N;a++)for(let c=0;c<N;c++)CHD[a*N+c]=Math.max(Math.abs(a%9-c%9),Math.abs(((a/9)|0)-((c/9)|0)));
+    NB=new Int16Array(N*8).fill(-1);KT=new Int16Array(N*8).fill(-1);KL=new Int16Array(N*8).fill(-1);KS=new Int16Array(N*8).fill(-1);RAYS=new Array(N*8);
+    for(let i=0;i<N;i++){const f0=i%9,r0=(i/9)|0;
+      for(let d=0;d<8;d++){const f=f0+DX[d],r=r0+DY[d];if(on(f,r))NB[i*8+d]=r*9+f;
+        const ray=[];let ff=f,rr=r;while(on(ff,rr)){ray.push(rr*9+ff);ff+=DX[d];rr+=DY[d];}RAYS[i*8+d]=Int16Array.from(ray);}
+      for(let k=0;k<8;k++){const df=KN[k][0],dr=KN[k][1],f=f0+df,r=r0+dr;
+        if(on(f,r)){KT[i*8+k]=r*9+f;KL[i*8+k]=(r0+(Math.abs(dr)===2?Math.sign(dr):0))*9+f0+(Math.abs(df)===2?Math.sign(df):0);}
+        const fk=f0-df,rk=r0-dr;if(on(fk,rk))KS[i*8+k]=rk*9+fk;}
+    }
+  }
+
+  let seed=0x2545F491;
+  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed|0;};
+  const ZL=new Int32Array(19*90),ZH=new Int32Array(19*90),HL=new Int32Array(2*10*32),HH=new Int32Array(2*10*32);
+  for(let i=0;i<ZL.length;i++){ZL[i]=rnd();ZH[i]=rnd();}
+  for(let i=0;i<HL.length;i++){HL[i]=rnd();HH[i]=rnd();}
+  const SL=rnd(),SH=rnd();
+  const zi=(p,q)=>(p+9)*90+q;
+  const hz=(si,t,c)=>(si*10+t)*32+(c>31?31:c);
+
+  function setup(o){
+    H=o.ranks===8?8:o.ranks===9?9:10;N=9*H;OWN=o.kingRows||(o.noRiver?H:H>>1);PR=H===8?1:2;tables();
+    const b=new Int8Array(N),top=(H-1)*9;
+    const LAY={x:['TCBGRGBCT','.N.....N.'],d:['TCBGRGBCT','...N.N...'],h:['TBCGRGCBT','...N.N...'],q:['TBCGDGCBT','...NRN...'],q2:['TBCGRGCBT','...NDN...'],q3:['TBCGRGCBT','.N..D..N.'],s1:['T..GRG..T','.BCNDNCB.'],s2:['T.CGRGC.T','.B.NDN.B.'],s3:['TB.GRG.BT','..CNDNC..'],m:['TCBGRGBCT','PPPNPNPPP'],n8:['TCNGRGNCT','PPPPPPPPP'],n9:['TCNGRGNCT','.........'],b8:['TCBGRGBCT','PPPPPPPPP'],qq:['TDCGRGCDT','...NDN...'],qb:['TDCGRGCDT','...N.N...'],qc:['TDCGRGCDT','..N...N..'],qh:['TDCGRGCDT','.N.....N.'],qcc:['TCDGRGDCT','..N...N..'],qcn:['TCD.R.DCT','..N...N..'],bcc:['TCBGRGBCT','..N...N..'],q1:['TC.GRGDCT','..N...N..'],qbb:['TCDBRBDCT','..N...N..'],qe:['TCBGDGBCT','..N.R.N..'],qe2:['TCBGDGBCT','...NRN...'],qe3:['TCBGRGBCT','...NDN...'],qe4:['TCBGRGBCT','...N.N...'],qe5:['TCBGRGBCT','..N.D.N..'],qe6:['TCBGRGBCT','.N..D..N.'],qe7:['TCBGRGBCT','..N...N..'],dz:['TCBGRGBCT','..N...N..']};
+    const CODE={T:ROOK,C:KNIGHT,B:BISHOP,G:GUARD,R:KING,N:CANNON,P:PAWN,D:DRAGON,'.':0};
+    const lay=H===8&&!(o.layout in{n8:1,b8:1})?LAY.m:(LAY[o.layout]||LAY.x);
+    for(let f=0;f<9;f++){const p1=CODE[lay[0][f]],p2=CODE[lay[1][f]];b[f]=p1;b[top+f]=-p1;if(p2){b[9+f]=p2;b[top-9+f]=-p2;}}
+    if(H>=9){const pf=o.pf?[...o.pf].map(c=>'abcdefghi'.indexOf(c)):o.pawns===9?[0,1,2,3,4,5,6,7,8]:o.pawns===7?[0,2,3,4,5,6,8]:[0,2,4,6,8];for(const f of pf){const t=(o.pmix==='odd'&&f%2===1)||(o.pmix==='even'&&f%2===0)?WG:PAWN;b[18+f]=t;b[(H-3)*9+f]=-t;}}
+    const s={o,b,side:1,hand:[new Int8Array(10),new Int8Array(10)],ks:[b.indexOf(KING),b.indexOf(-KING)],stack:[],ply:0,kl:0,kh:0,pl:new Int32Array(1200),ph:new Int32Array(1200),pn:new Uint8Array(1200),pc:new Uint8Array(1200),plen:0};
+    if(o.hand0)for(const t in o.hand0){s.hand[0][t]=o.hand0[t];s.hand[1][t]=o.hand0[t];}
+    let l=0,h=0;
+    for(let i=0;i<N;i++)if(b[i]){l^=ZL[zi(b[i],i)];h^=ZH[zi(b[i],i)];}
+    for(let si=0;si<2;si++)for(let t=1;t<=9;t++){l^=HL[hz(si,t,s.hand[si][t])];h^=HH[hz(si,t,s.hand[si][t])];}
+    s.kl=l;s.kh=h;pushPath(s,false);
+    return s;
+  }
+  function pushPath(s,isNull){s.pl[s.plen]=s.kl;s.ph[s.plen]=s.kh;s.pn[s.plen]=isNull?1:0;s.pc[s.plen]=(!isNull&&s.o.perp&&attacked(s,s.ks[hi(s.side)],-s.side))?1:0;s.plen++;}
+  function cycleCode(s,k){const n=s.plen;let allB=true,allA=true;for(let i=n-1;i>k;i-=2)if(!s.pc[i]){allB=false;break;}for(let i=n-2;i>k;i-=2)if(!s.pc[i]){allA=false;break;}return allB&&!allA?2:allA&&!allB?3:1;}
+  function repCode(s){const n=s.plen,kl=s.kl,kh=s.kh;for(let j=n-1;j>0&&j>n-120;j--){if(s.pn[j])return 0;const k=j-1;if(((n-1-k)&1)===0&&s.pl[k]===kl&&s.ph[k]===kh)return s.o.perp?cycleCode(s,k):1;}return 0;}
+  function perpWinner(s){const n=s.plen;let k=-1;for(let i=0;i<n-1;i++)if(s.pl[i]===s.kl&&s.ph[i]===s.kh){k=i;break;}if(k<0)return 0;const c=cycleCode(s,k);return c===2?s.side:c===3?-s.side:0;}
+  function popPath(s){s.plen--;}
+  function isRep(s){
+    const n=s.plen,kl=s.kl,kh=s.kh;
+    for(let j=n-1;j>0&&j>n-120;j--){
+      if(s.pn[j])return false;
+      const k=j-1;
+      if(((n-1-k)&1)===0&&s.pl[k]===kl&&s.ph[k]===kh)return true;
+    }
+    return false;
+  }
+
+  function attacked(s,t,by){
+    const b=s.b,o=s.o,f0=t%9,r0=(t/9)|0,t8=t*8;
+    for(let d=0;d<4;d++){
+      const ray=RAYS[t8+d],df=DX[d],dr=DY[d];let screen=false;
+      for(let k=0;k<ray.length;k++){
+        const p=b[ray[k]];
+        if(p){
+          if(!screen){
+            if(p*by>0){
+              const ty=p*by;
+              if(ty===ROOK||ty===DRAGON)return true;
+              if(ty===KING&&o.flying&&df===0)return true;
+              if(k===0){
+                if(ty===KING&&(o.kingFree?(o.kx||zone(by,r0)):inPal(f0,r0,by)))return true;
+                if(ty===PAWN&&(o.pmove?o.pmove!=='f':(dr===-by||(o.pside&&dr===0)||(o.campPlus&&(by===1?((ray[k]/9)|0)>=H-3:((ray[k]/9)|0)<=2)))))return true;
+                if(ty===BISHOP&&(o.bh||bStep(o,by,(ray[k]/9)|0)))return true;
+              }
+            }
+            screen=true;
+          }else{
+            if(p===by*CANNON)return true;
+            break;
+          }
+        }
+      }
+    }
+    for(let d=4;d<8;d++){
+      const ray=RAYS[t8+d],dr=DY[d];
+      for(let k=0;k<ray.length;k++){
+        const p=b[ray[k]];
+        if(p){
+          if(p===by*BISHOP||(p===by*DRAGON&&(o.dragon==='q'||k===0)))return true;
+          if(k===0&&o.pdiag&&p===by*PAWN&&dr===-by)return true;
+          if(k===0&&p===by*PAWN&&(o.pmove==='f'||o.pmove==='k'))return true;
+          if(k===0&&p===by*KING&&(o.kingFree?(o.kx||zone(by,r0)):inPal(f0,r0,by)))return true;
+          break;
+        }
+      }
+    }
+    for(let d=0;d<8;d++){
+      const t2=NB[t8+d];if(t2<0)continue;
+      const p=b[t2];
+      if(p!==by*GUARD&&p!==by*WG)continue;
+      if(zone(by,(t2/9)|0)!==zone(by,r0)&&!(o.gx&&p===by*GUARD))continue;
+      if(o.gpal&&p===by*GUARD&&!inPal(f0,r0,by))continue;
+      if(canStep(p===by*GUARD?(o.gm||'w'):(o.pm||'w'),-DX[d],-DY[d],by))return true;
+    }
+    for(let k=0;k<8;k++){
+      const K=KS[t8+k];
+      if(K<0||b[K]!==by*KNIGHT)continue;
+      if(o.knightJumps)return true;
+      if(!b[KL[K*8+k]])return true;
+    }
+    return false;
+  }
+
+  function addT(b,side,A,B,i,t){const q=b[t];if(!q){if(B)B.push(i|(t<<7));}else if(q*side<0){if(A)A.push(i|(t<<7));}}
+  function slide(b,side,A,B,i,ray){for(let k=0;k<ray.length;k++){const t=ray[k],q=b[t];if(!q){if(B)B.push(i|(t<<7));}else{if(q*side<0&&A)A.push(i|(t<<7));break;}}}
+  function genCore(s,A,B){
+    const b=s.b,side=s.side,o=s.o;
+    for(let i=0;i<N;i++){
+      const p=b[i];
+      if(p*side<=0)continue;
+      const ty=p*side,i8=i*8;
+      if(ty===PAWN&&o.pmove){const d0=o.pmove==='f'?4:0,d1=o.pmove==='w'?4:8;for(let d=d0;d<d1;d++){const t=NB[i8+d];if(t>=0)addT(b,side,A,B,i,t);}}
+      else if(ty===PAWN&&o.campPlus&&(side===1?((i/9)|0)>=H-3:((i/9)|0)<=2)){for(let d=0;d<4;d++){const t=NB[i8+d];if(t>=0)addT(b,side,A,B,i,t);}}
+      else if(ty===PAWN){const f0=i%9,r0=(i/9)|0,r=r0+side;if(r>=0&&r<H)addT(b,side,A,B,i,r*9+f0);if(o.pside){if(f0>0)addT(b,side,A,B,i,r0*9+f0-1);if(f0<8)addT(b,side,A,B,i,r0*9+f0+1);}if(o.pdiag&&r>=0&&r<H){if(f0>0)addT(b,side,A,B,i,r*9+f0-1);if(f0<8)addT(b,side,A,B,i,r*9+f0+1);}}
+      else if(ty===GUARD||ty===WG){const md=ty===GUARD?(o.gm||'w'):(o.pm||'w'),z0=zone(side,(i/9)|0),cross=o.gx&&ty===GUARD,pal=o.gpal&&ty===GUARD;for(let d=0;d<8;d++){if(!canStep(md,DX[d],DY[d],side))continue;const t=NB[i8+d];if(t<0)continue;const r=(t/9)|0;if((zone(side,r)===z0||cross)&&(!pal||inPal(t%9,r,side)))addT(b,side,A,B,i,t);}}
+      else if(ty===KING){for(let d=0;d<8;d++){const t=NB[i8+d];if(t<0)continue;const r=(t/9)|0;if(o.kingFree?(o.kx||zone(side,r)):inPal(t%9,r,side))addT(b,side,A,B,i,t);}}
+      else if(ty===KNIGHT){const kj=o.knightJumps;for(let k=0;k<8;k++){const t=KT[i8+k];if(t<0)continue;if(!kj&&b[KL[i8+k]])continue;addT(b,side,A,B,i,t);}}
+      else if(ty===DRAGON){const q8=o.dragon==='q';for(let d=0;d<(q8?8:4);d++)slide(b,side,A,B,i,RAYS[i8+d]);if(!q8)for(let d=4;d<8;d++){const t=NB[i8+d];if(t>=0)addT(b,side,A,B,i,t);}}
+      else if(ty===BISHOP||ty===ROOK){const d0=ty===BISHOP?4:0;for(let d=d0;d<d0+4;d++)slide(b,side,A,B,i,RAYS[i8+d]);if(ty===BISHOP&&(o.bh||bStep(o,side,(i/9)|0)))for(let d=0;d<4;d++){const t=NB[i8+d];if(t>=0)addT(b,side,A,B,i,t);}}
+      else if(ty===CANNON){
+        for(let d=0;d<4;d++){
+          const ray=RAYS[i8+d];let scr=false;
+          for(let k=0;k<ray.length;k++){
+            const t=ray[k],q=b[t];
+            if(!scr){if(!q){if(B)B.push(i|(t<<7));}else scr=true;}
+            else if(q){if(q*side<0&&A)A.push(i|(t<<7));break;}
+          }
+        }
+      }
+    }
+    if(o.reserve&&B){
+      const h=s.hand[hi(side)],dz=o.dropRows||OWN,lo=side===1?0:(H-dz)*9,up=side===1?dz*9:N;
+      let adj=null;if((o.dropAdj&&h[PAWN])||(o.dragonAdj&&h[DRAGON])){adj=new Uint8Array(N);for(let j=0;j<N;j++)if(b[j]*side>0){const j8=j*8;for(let d=0;d<8;d++){const t=NB[j8+d];if(t>=0)adj[t]=1;}}}let dragOk=true;if(o.dragonAfterLoss&&h[DRAGON]){let c=0;for(let j=0;j<N;j++){const t=b[j]*side;if(t===GUARD||t===KNIGHT||t===BISHOP||t===ROOK||t===CANNON)c++;}dragOk=c<10;}for(let ty=1;ty<=9;ty++){if(!h[ty])continue;if(ty===DRAGON&&!dragOk)continue;for(let i=lo;i<up;i++)if(!b[i]&&(!o.gpal||ty!==GUARD||inPal(i%9,(i/9)|0,side))&&!(ty===PAWN&&o.noRiver&&!o.pmove&&!o.dropPromote&&o.dropFrom===undefined&&((i/9)|0)===(side===1?H-1:0))&&(o.dropFrom===undefined||((side===1?((i/9)|0):H-1-((i/9)|0))>=o.dropFrom&&(side===1?((i/9)|0):H-1-((i/9)|0))<=o.dropTo))&&!(ty===DRAGON&&o.dDropTo!==undefined&&(side===1?((i/9)|0):H-1-((i/9)|0))>o.dDropTo)&&!(adj&&((ty===PAWN&&o.dropAdj)||(ty===DRAGON&&o.dragonAdj))&&!adj[i])&&!(o.dropNoCastle&&(inPal(i%9,(i/9)|0,1)||inPal(i%9,(i/9)|0,-1))))B.push(127|(i<<7)|(ty<<14));}
+    }
+  }
+  function gen(s,mode){const mv=[];genCore(s,mode===2?null:mv,mode===1?null:mv);return mv;}
+
+  function make(s,m){
+    const b=s.b,side=s.side,si=hi(side),from=m&127,to=(m>>7)&127,dt=m>>14,st=s.stack;
+    let l=s.kl,h=s.kh;
+    if(from===127){
+      const p=side*(dt===PAWN&&s.o.dropPromote&&((to/9)|0)===(side===1?H-1:0)?WG:dt),c=s.hand[si][dt];
+      b[to]=p;l^=ZL[zi(p,to)];h^=ZH[zi(p,to)];
+      l^=HL[hz(si,dt,c)]^HL[hz(si,dt,c-1)];h^=HH[hz(si,dt,c)]^HH[hz(si,dt,c-1)];
+      s.hand[si][dt]=c-1;
+      st.push(m,0,p,s.kl,s.kh);
+    }else{
+      const p=b[from],cap=b[to];
+      const tr=(to/9)|0,np=s.o.noPromo?p:s.o.promoZone?((p===side*PAWN&&(side===1?tr>=H-3:tr<=2))?side*GUARD:p):(p===side*PAWN&&!s.o.pmove&&(!zone(side,tr)||(s.o.noRiver&&tr===(side===1?H-1:0))))?side*WG:p;
+      l^=ZL[zi(p,from)]^ZL[zi(np,to)];h^=ZH[zi(p,from)]^ZH[zi(np,to)];
+      if(cap){
+        l^=ZL[zi(cap,to)];h^=ZH[zi(cap,to)];
+        if(s.o.reserve&&!s.o.noCapHand&&(!s.o.pawnDrops||cap===-side*PAWN||cap===-side*WG)&&!(s.o.noQDrop&&cap===-side*DRAGON)){let ct=-cap*side;if(ct===WG&&!s.o.pmix)ct=PAWN;if(s.o.capAsPawn)ct=PAWN;const c=s.hand[si][ct];l^=HL[hz(si,ct,c)]^HL[hz(si,ct,c+1)];h^=HH[hz(si,ct,c)]^HH[hz(si,ct,c+1)];s.hand[si][ct]=c+1;}
+      }
+      b[from]=0;b[to]=np;
+      if(p===side*KING)s.ks[si]=to;
+      st.push(m,cap,p,s.kl,s.kh);
+    }
+    s.kl=l^SL;s.kh=h^SH;s.side=-side;s.ply++;
+  }
+  function unmake(s){
+    const st=s.stack,n=st.length;
+    const kh=st[n-1],kl=st[n-2],moved=st[n-3],cap=st[n-4],m=st[n-5];st.length=n-5;
+    s.side=-s.side;s.ply--;s.kl=kl;s.kh=kh;
+    const side=s.side,si=hi(side),from=m&127,to=(m>>7)&127,dt=m>>14;
+    if(from===127){s.b[to]=0;s.hand[si][dt]++;}
+    else{
+      s.b[from]=moved;s.b[to]=cap;
+      if(moved===side*KING)s.ks[si]=from;
+      if(cap&&s.o.reserve&&!s.o.noCapHand&&(!s.o.pawnDrops||cap===-side*PAWN||cap===-side*WG)&&!(s.o.noQDrop&&cap===-side*DRAGON)){let ct=-cap*side;if(ct===WG&&!s.o.pmix)ct=PAWN;if(s.o.capAsPawn)ct=PAWN;s.hand[si][ct]--;}
+    }
+  }
+  function makeNull(s){s.stack.push(0,0,0,s.kl,s.kh);s.kl^=SL;s.kh^=SH;s.side=-s.side;s.ply++;}
+  function unmakeNull(s){const st=s.stack,n=st.length;s.kh=st[n-1];s.kl=st[n-2];st.length=n-5;s.side=-s.side;s.ply--;}
+  const inCheck=s=>attacked(s,s.ks[hi(s.side)],-s.side);
+  function legal(s){
+    const out=[],side=s.side;
+    for(const m of gen(s,0)){make(s,m);if(!attacked(s,s.ks[hi(side)],-side)&&!(s.o.noDropCheck&&(m&127)===127&&attacked(s,s.ks[hi(-side)],side)))out.push(m);unmake(s);}
+    return out;
+  }
+
+  function mob(b,i,d0,cannon){
+    const i8=i*8;let n=0;
+    for(let d=d0;d<d0+4;d++){const ray=RAYS[i8+d];let k=0;while(k<ray.length&&!b[ray[k]])k++;n+=k;if(!cannon&&k<ray.length)n++;}
+    return n;
+  }
+  const GV={w:180,g:240,k:280};
+  function evaluate(s){
+    const b=s.b,o=s.o;let sc=0,npc=0;
+    for(let i=0;i<N;i++)if(b[i])npc++;
+    if(o.reserve)for(let t=1;t<=9;t++)npc+=s.hand[0][t]+s.hand[1][t];
+    const cv=290+4*npc,nv=o.knightJumps?330:290,gv=GV[o.gm||'w'],pv=GV[o.pm||'w']+10;
+    let attW=0,cntW=0,attB=0,cntB=0;
+    const kW=s.ks[0],kB=s.ks[1],okK=kW>=0&&kB>=0;
+    for(let i=0;i<N;i++){
+      const p=b[i];if(!p)continue;
+      const side=p>0?1:-1,ty=p*side,r=RK[i],f=FL[i];
+      const ek=side===1?kB:kW,dE=okK?CHD[ek*N+i]:Math.max(Math.abs(ek%9-f),Math.abs(((ek/9)|0)-r));
+      let v=0,w=0;
+      if(ty===PAWN)v=o.pmove?(o.pmove==='k'?230:o.pmove==='w'?150:140)+(side===1?r-PR:H-1-PR-r)*8:100+(side===1?r-PR:H-1-PR-r)*15;
+      else if(ty===GUARD){const ok=side===1?kW:kB;v=gv+((okK?CHD[ok*N+i]:Math.max(Math.abs(ok%9-f),Math.abs(((ok/9)|0)-r)))<=1?14:0)+(inPal(f,r,side)?6:0);}
+      else if(ty===WG&&o.pmix){v=140+(side===1?r-PR:H-1-PR-r)*8;}
+      else if(ty===WG){v=pv+Math.max(0,6-dE)*10+(inPal(f,r,-side)?20:0);if(dE<=2)w=18;}
+      else if(ty===KNIGHT){v=nv+(4-Math.abs(f-4))*5+(side===1?r:H-1-r)*3;if(dE<=3)w=22;}
+      else if(ty===BISHOP){v=(o.bh?380:o.bstep?340:310)+mob(b,i,4,false)*3;if(dE<=4)w=15;}
+      else if(ty===ROOK){v=580+mob(b,i,0,false)*3;if(dE<=4)w=25;}
+      else if(ty===CANNON){v=cv+mob(b,i,0,true)*2;if(dE<=4)w=22;}
+      else if(ty===DRAGON){v=o.dragon==='q'?900+(mob(b,i,0,false)+mob(b,i,4,false))*2:700+mob(b,i,0,false)*3;if(dE<=4)w=30;}
+      else if(ty===KING){if(!o.kingFree)v=0;else if(o.kingRows)v=-(side===1?r:H-1-r)*8;else if(o.noRiver||o.kx){const ph=Math.min(1,npc/24);v=-ph*(side===1?r:H-1-r)*8+(1-ph)*(1-ph)*(8-dE)*10-(1-ph)*(Math.abs(f-4)+Math.abs(r-(H-1)/2))*4;}else v=o.kingFree?-(side===1?r:H-1-r)*8:0;}
+      if(w){if(side===1){attB+=w;cntB++;}else{attW+=w;cntW++;}}
+      sc+=side*v;
+    }
+    sc-=attW*(cntW+1)/4;sc+=attB*(cntB+1)/4;
+    if(o.shelter){const ph=Math.min(1,npc/30);
+      for(const side of[1,-1]){const k=s.ks[hi(side)],kf=k%9,kr=(k/9)|0;let sh=0;
+        if(k>=0){const k8=k*8;for(let d=0;d<8;d++){const t=NB[k8+d];if(t>=0&&b[t]*side>0)sh++;}}else for(const[df,dr]of ALL8){const f=kf+df,r=kr+dr;if(f>=0&&f<9&&r>=0&&r<H&&b[r*9+f]*side>0)sh++;}
+        let v=sh*10;
+        if(o.kingFree){v+=ph*Math.abs(kf-4)*14;v-=ph*(side===1?kr:H-1-kr)*12;}
+        sc+=side*v;}}
+    if(o.reserve){const hv=[0,o.pmove?(o.pmove==='k'?230:o.pmove==='w'?150:140):100,gv,o.pmix?140:0,nv,310,580,cv,0,o.dragon==='q'?900:700];for(let t=1;t<=9;t++)sc+=(s.hand[0][t]-s.hand[1][t])*hv[t];}
+    return (sc*s.side+10)|0;
+  }
+
+  const VAL=[0,100,180,190,320,310,580,400,0,800];
+  function orderCaps(s,mv){
+    const b=s.b,n=mv.length,sc=new Array(n);
+    for(let i=0;i<n;i++){const m=mv[i];sc[i]=VAL[Math.abs(b[(m>>7)&127])]*10-VAL[Math.abs(b[m&127])];}
+    for(let i=1;i<n;i++){const m=mv[i],v=sc[i];let j=i-1;while(j>=0&&sc[j]<v){mv[j+1]=mv[j];sc[j+1]=sc[j];j--;}mv[j+1]=m;sc[j+1]=v;}
+    return mv;
+  }
+  const TTN=1<<18,MASK=TTN-1;
+  const tK=new Int32Array(TTN),tC=new Int32Array(TTN),tD=new Int8Array(TTN),tF=new Int8Array(TTN),tS=new Int32Array(TTN),tM=new Int32Array(TTN);
+  const hist=new Int32Array(2*100*128);
+  const killers=[];
+  let nodes=0,budget=Infinity,stopped=false,lastD=0;let lastRoot=null;
+  function clearTT(){tD.fill(-1);hist.fill(0);killers.length=0;}
+  const hidx=(side,m)=>{const from=m&127;return((side>0?0:1)*100+(from===127?90+(m>>14):from))*128+((m>>7)&127);};
+  function hasMajor(s,side){const b=s.b;for(let i=0;i<N;i++){const t=b[i]*side;if((t>=KNIGHT&&t<=CANNON)||t===DRAGON)return true;}return false;}
+
+  function bare(s,side){const hh=s.hand[hi(side)];for(let t=1;t<=9;t++)if(hh[t])return false;const b=s.b;for(let i=0;i<N;i++){const p=b[i]*side;if(p>0&&p!==KING)return false;}return true;}
+  const lastCap=s=>{const st=s.stack;return st.length?st[st.length-4]:0;};
+  function qs(s,alpha,beta,qd){
+    nodes++;
+    if(s.o.bareLoses&&lastCap(s)&&bare(s,s.side))return -20000;
+    const st=evaluate(s);
+    if(st>=beta)return st;
+    if(st>alpha)alpha=st;
+    if(qd<=0)return alpha;
+    const mv=orderCaps(s,gen(s,1)),side=s.side;
+    for(const m of mv){
+      make(s,m);
+      if(attacked(s,s.ks[hi(side)],-side)||(s.o.noDropCheck&&(m&127)===127&&attacked(s,s.ks[hi(-side)],side))){unmake(s);continue;}
+      const v=-qs(s,-beta,-alpha,qd-1);unmake(s);
+      if(v>=beta)return v;
+      if(v>alpha)alpha=v;
+    }
+    return alpha;
+  }
+  function search(s,depth,alpha,beta,ply,nullOk){
+    if(stopped)return 0;
+    if((++nodes&255)===0&&nodes>budget){stopped=true;return 0;}
+    if(ply>0){const rc=repCode(s);if(rc)return rc===1?0:rc===2?(MATE-ply):-(MATE-ply);}
+    if(s.o.bareLoses&&ply>0&&lastCap(s)&&bare(s,s.side))return -(MATE-ply);
+    const side=s.side,inChk=attacked(s,s.ks[hi(side)],-side);
+    if(inChk&&ply<30)depth++;
+    if(depth<=0)return qs(s,alpha,beta,6);
+    const idx=s.kl&MASK;let ttm=0;
+    if(tD[idx]>=0&&tK[idx]===s.kl&&tC[idx]===s.kh){
+      ttm=tM[idx];
+      if(tD[idx]>=depth){
+        let v=tS[idx];if(v>MATE-500)v-=ply;else if(v<-MATE+500)v+=ply;
+        const fl=tF[idx];
+        if(fl===0||(fl===1&&v>=beta)||(fl===2&&v<=alpha))return v;
+      }
+    }
+    if(nullOk&&!inChk&&depth>=3&&beta<MATE-500&&hasMajor(s,side)){
+      makeNull(s);pushPath(s,true);
+      const v=-search(s,depth-3,-beta,-beta+1,ply+1,false);
+      popPath(s);unmakeNull(s);
+      if(stopped)return 0;
+      if(v>=beta)return beta;
+    }
+    const caps=[],quiets=[];genCore(s,caps,quiets);orderCaps(s,caps);
+    const kl=killers[ply]||(killers[ply]=[0,0]);
+    const qn=quiets.length,qsc=new Float64Array(qn),qi=new Int32Array(qn);
+    for(let i=0;i<qn;i++){const m=quiets[i];qsc[i]=m===kl[0]?2e9:m===kl[1]?1.9e9:hist[hidx(side,m)];let j=i-1;const v=qsc[i];while(j>=0&&qsc[qi[j]]<v){qi[j+1]=qi[j];j--;}qi[j+1]=i;}
+    const mv=[];
+    if(ttm&&(caps.indexOf(ttm)>=0||quiets.indexOf(ttm)>=0))mv.push(ttm);else ttm=0;
+    for(const m of caps)if(m!==ttm)mv.push(m);
+    for(const i of qi){const m=quiets[i];if(m!==ttm)mv.push(m);}
+    let best=-INF,bestM=0,n=0;const a0=alpha;
+    for(const m of mv){
+      const isCap=(m&127)!==127&&s.b[(m>>7)&127]!==0;
+      make(s,m);
+      if(attacked(s,s.ks[hi(side)],-side)||(s.o.noDropCheck&&(m&127)===127&&attacked(s,s.ks[hi(-side)],side))){unmake(s);continue;}
+      pushPath(s,false);n++;
+      let v;
+      if(n===1)v=-search(s,depth-1,-beta,-alpha,ply+1,true);
+      else{
+        let red=0;
+        if(depth>=3&&!isCap&&!inChk&&n>3&&m!==kl[0]&&m!==kl[1]&&!attacked(s,s.ks[hi(-side)],side))red=(n>10&&depth>=5)?2:1;
+        v=-search(s,depth-1-red,-alpha-1,-alpha,ply+1,true);
+        if(v>alpha&&red)v=-search(s,depth-1,-alpha-1,-alpha,ply+1,true);
+        if(v>alpha&&v<beta)v=-search(s,depth-1,-beta,-alpha,ply+1,true);
+      }
+      popPath(s);unmake(s);
+      if(stopped)return 0;
+      if(v>best){best=v;bestM=m;}
+      if(v>alpha)alpha=v;
+      if(alpha>=beta){
+        if(!isCap){if(kl[0]!==m){kl[1]=kl[0];kl[0]=m;}hist[hidx(side,m)]+=depth*depth;}
+        break;
+      }
+    }
+    if(!n)return -(MATE-ply);
+    let sv=best;if(sv>MATE-500)sv+=ply;else if(sv<-MATE+500)sv-=ply;
+    tK[idx]=s.kl;tC[idx]=s.kh;tD[idx]=depth;tF[idx]=best>=beta?1:best<=a0?2:0;tS[idx]=sv;tM[idx]=bestM;
+    return best;
+  }
+  const key=s=>s.kl+','+s.kh;
+  function replay(o,moves){const s=setup(o),seen=new Map();seen.set(key(s),1);for(const m of moves){make(s,m);pushPath(s,false);const k=key(s);seen.set(k,(seen.get(k)||0)+1);}return{s,seen};}
+  function aiMove(o,moves,level,noise){const{s,seen}=replay(o,moves);const lm=legal(s);if(!lm.length)return 0;return think(s,lm,level,noise,seen);}
+  function rekey(s){let l=0,h=0;for(let i=0;i<N;i++)if(s.b[i]){l^=ZL[zi(s.b[i],i)];h^=ZH[zi(s.b[i],i)];}for(let si=0;si<2;si++)for(let t=1;t<=9;t++){l^=HL[hz(si,t,s.hand[si][t])];h^=HH[hz(si,t,s.hand[si][t])];}if(s.side<0){l^=SL;h^=SH;}return l+','+h;}
+  function think(s,lm,level,noise,seen){
+    const L=LV[level]||LV[2];
+    nodes=0;stopped=false;budget=L.n||Infinity;
+    const maxD=L.d||40,b0=s.b;
+    let order=orderCaps(s,lm.filter(m=>(m&127)!==127&&b0[(m>>7)&127])).concat(lm.filter(m=>(m&127)===127||!b0[(m>>7)&127]));
+    let done=null;
+    for(let d=1;d<=maxD;d++){
+      const sc=[];let best=-INF;
+      for(const m of order){
+        make(s,m);pushPath(s,false);
+        let v;if(seen&&seen.get(key(s))){const rc=s.o.perp?repCode(s):1;v=rc===2?-(MATE-1):rc===3?(MATE-1):0;}else v=-search(s,d-1,-INF,-(best-noise),1,true);
+        popPath(s);unmake(s);
+        if(stopped)break;
+        sc.push(v);if(v>best)best=v;
+      }
+      if(stopped)break;
+      const ix=order.map((m,i)=>i).sort((a,c)=>sc[c]-sc[a]);
+      order=ix.map(i=>order[i]);done=ix.map(i=>sc[i]);lastD=d;lastRoot={order:order.slice(),done:done.slice(),d};
+      if(best>MATE-500||(L.n&&nodes>budget*0.55))break;
+    }
+    if(!done)return order[0];
+    let pick=order[0],pv=-INF;
+    for(let i=0;i<order.length;i++){const v=done[i]+Math.random()*noise;if(v>pv){pv=v;pick=order[i];}}
+    return pick;
+  }
+  function notation(s,m){
+    const from=m&127,to=(m>>7)&127,dt=m>>14;
+    if(from===127)return LET[dt]+'*'+sqName(to);
+    const p=Math.abs(s.b[from]),q=s.b[to];
+    let n=LET[p]+sqName(from)+(q?'x':'-')+sqName(to);
+    return n;
+  }
+  function playGame(o,level,maxPlies,noise,record){
+    const s=setup(o),seen=new Map(),moves=[];
+    clearTT();
+    seen.set(key(s),1);
+    const snap=(m,n)=>({b:Array.from(s.b),h:[Array.from(s.hand[0]),Array.from(s.hand[1])],m,n,chk:inCheck(s)});
+    if(record)moves.push(snap(-1,''));
+    for(;;){
+      const lm=legal(s);
+      if(!lm.length)return{winner:-s.side,reason:inCheck(s)?'mate':'no moves',plies:s.ply,moves};
+      if(s.ply>=maxPlies)return{winner:0,reason:'limit',plies:s.ply,moves};
+      const lv=Array.isArray(level)?level[s.side===1?0:1]:level;
+      const m=think(s,lm,lv,noise,seen);
+      const n=record?notation(s,m):'';
+      make(s,m);pushPath(s,false);
+      if(record)moves.push(snap(m,n));
+      const k=key(s),c=(seen.get(k)||0)+1;seen.set(k,c);
+      if(c>=3){const w=o.perp?perpWinner(s):0;return w?{winner:w,reason:'perpetual check',plies:s.ply,moves}:{winner:0,reason:'repetition',plies:s.ply,moves};}
+    }
+  }
+  return{perpWinner,bare,setup,gen,legal,make,unmake,attacked,inCheck,evaluate,playGame,notation,key,think,PIECES:{PAWN,GUARD,WG,KNIGHT,BISHOP,ROOK,CANNON,KING,DRAGON},LET,sqName,rekey,replay,aiMove,clearTT,stats:()=>nodes,depth:()=>lastD,root:()=>lastRoot};
+}
+
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SRC=$('eng').textContent;
+const E=new Function(SRC+'\nreturn createEngine;')()();
+const P=E.PIECES;
+const LEVELS=[[1,'Easy',1,80],[2,'Medium',2,30],[3,'Intermediate',3,15],[4,'Hard',5,5]];
+let cfg={povos:'um',side:1,level:2,reserve:false,btema:'madeira',pcol:'ar',style:'classica',ranks:9,setup:'p9qc',castle:'pedra',pieces:'simbolos',dragon:'q',kfree:true,gk:true,gx:true,kb:true,nr:false},game=null;
+try{const v=JSON.parse(localStorage.getItem('x2play')||'null');if(v){cfg={...cfg,...v.cfg};game=v.game||null;if(!v.v2){cfg.style='casas';cfg.ranks=10;}if(!v.v3)cfg.setup='p9';if(!v.v4)cfg.ranks=9;if(cfg.setup==='p9d')cfg.setup='p9f';if(!v.v5){cfg.setup='p9f';cfg.dragon='q';cfg.kfree=true;cfg.gk=true;cfg.gx=true;cfg.ranks=9;cfg.reserve=false;}if(!v.v6){cfg.setup='p9qc';cfg.kb=true;cfg.kfree=true;cfg.gk=true;cfg.gx=true;cfg.ranks=9;cfg.reserve=false;}if(cfg.reserve===true)cfg.reserve='p';if(!v.v8)cfg.ver='2';if(!v.v9)cfg.ver='3';if(!v.v10)cfg.ver='5';if(!v.v11)cfg.style='classica';}}catch(e){}
+const VERS={'2':{reserve:'d',setup:'dz',nr:true,pk:false,gk:false,kfree:false,cp:true,ms:false,e2:false,vq:false},'3':{reserve:'d',setup:'dz',nr:true,pk:false,gk:false,kfree:false,cp:true,ms:true,e2:false,vq:false},'4':{reserve:'d',setup:'dz',nr:true,pk:false,gk:false,kfree:false,cp:true,ms:true,e2:true,vq:false},'5':{reserve:'d',setup:'dz',nr:true,pk:false,gk:false,kfree:false,cp:true,ms:true,e2:false,vq:true}};
+const STYLE_DEF=v=>v==='1'||v==='2'?'linhas':'classica';
+if(!VERS[cfg.ver])cfg.ver='5';
+cfg={...cfg,ranks:9,dragon:'q',kb:true,gx:true,castle:'pedra'};
+const sameV=(g,v)=>Object.keys(VERS[v]).every(k=>(g[k]||false)===VERS[v][k]);
+const isMain=g=>{if(!g||g.vx||g.drop||g.ranks!==9||!g.kb||!g.gx||g.dragon!=='q')return false;const v=Object.keys(VERS).find(v=>sameV(g,v));if(!v)return false;g.ver=v;return true;};
+if(game&&!isMain(game))game=null;
+cfg.povos='um';if(cfg.ver==='3'||cfg.ver==='4')cfg.ver='5';if(game&&(game.ver==='3'||game.ver==='4'))game=null;
+if(cfg.styleVer===undefined){const v=(game&&game.ver)||cfg.ver;cfg.style=STYLE_DEF(v);cfg.styleVer=v;}
+const save=()=>{try{localStorage.setItem('x2play',JSON.stringify({cfg,game:tut?tutPrev:game,v2:true,v3:true,v4:true,v5:true,v6:true,v7:true,v8:true,v9:true,v10:true,v11:true}));}catch(e){}};
+const optsFor=g=>g.setup==='dz'||g.setup==='dt'?{ranks:9,layout:'dz',pawns:9,dragon:'q',reserve:true,noCapHand:true,dropRows:3,hand0:{9:1},kingFree:g.setup==='dt',kingRows:g.setup==='dt'?3:0,campPlus:!!g.cp,noPromo:!!g.cp,knightJumps:!!g.kj,gm:'w',pm:'w',gx:true,noRiver:true,promoZone:true,bareLoses:true,shelter:true,...(g.ms?{noCapHand:false,pawnDrops:true,dropRows:9,dropFrom:0,dropTo:8,noDropCheck:true,dDropTo:2,bstep:'own'}:{}),...(g.e2?{layout:'qe5',hand0:null}:{}),...(g.vq?{dropAdj:true,perp:true,dDropTo:undefined,dragonAfterLoss:true,dragonAdj:true,dropNoCastle:true}:{})}:({ranks:g.ranks||10,...(g.setup==='p9qk5'?{layout:'qe5',pawns:9,dragon:'q'}:g.setup==='p9qk3'?{layout:'qe3',pawns:9,dragon:'q'}:g.setup==='p9qk2'?{layout:'qe2',pawns:9,dragon:'q'}:g.setup==='p9qk'?{layout:'qe',pawns:9,dragon:'q'}:g.ng&&(g.setup||'p5')==='p9qc'?{layout:'qcn',pawns:9,dragon:'q'}:(g.setup||'p5')==='p9qh'?{layout:'qh',pawns:9,dragon:'q'}:(g.setup||'p5')==='p9qc'?{layout:'qcc',pawns:9,dragon:'q'}:(g.setup||'p5')==='p9q'?{layout:'qb',pawns:9,dragon:'q'}:(g.setup||'p5')==='p9f'?{layout:'q2',pawns:9,dragon:g.dragon||'r'}:(g.setup||'p5')==='p9d'?{layout:'q',pawns:9,dragon:g.dragon||'r'}:(g.setup||'p5')==='p9'?{layout:'h',pawns:9}:{layout:'d',pawns:5}),reserve:!!g.reserve,pawnDrops:g.reserve==='p',dropPromote:g.reserve==='p'&&!g.pk,kingFree:!!g.kfree,knightJumps:!g.kb,gm:g.gk?'k':'w',pm:g.gk?'k':'w',gx:!!g.gx,noRiver:!!g.nr,...(g.pk?{pmove:'k'}:{}),noDropCheck:!!g.reserve,shelter:true});
+
+const BT={madeira:{n:'Wood',bg:'#e8c48a',ln:'#5b4126',st:'#7a4a1c',op:.11,sl:'#f0d9b5',sd:'#b58863'},jade:{n:'Jade',bg:'#cfe2d2',ln:'#2d4c3b',st:'#1c4a33',op:.12,sl:'#e2eee2',sd:'#86ad91'},pedra:{n:'Stone',bg:'#dde0e4',ln:'#3a424e',st:'#25303e',op:.11,sl:'#e6e9ed',sd:'#949eab'},areia:{n:'Sand',bg:'#f3ead7',ln:'#6c5a40',st:'#8a6a3a',op:.11,sl:'#f7efdf',sd:'#d2b98f'}};
+const PAL={ar:{l:'Blue and red',n:['Blue','Red'],p1:{b:'#2b5cab',s:'#183d78',i:'#f6f1e6'},p2:{b:'#c23b2d',s:'#7e2219',i:'#fbf1e4'},sel:'#1d1a16',so:.3,dot:.6},bp:{l:'White and black',n:['White','Black'],p1:{b:'#fbf7ee',s:'#3a2e20',i:'#1d1a16'},p2:{b:'#26221d',s:'#000',i:'#f3ead8'},sel:'#2f6fde',so:.45,dot:.8}};
+const bt=()=>BT[cfg.btema]||BT.madeira,pal=()=>PAL[cfg.pcol]||PAL.ar,pc=w=>w?pal().p1:pal().p2;
+function applyPal(){const P=pal(),r=document.documentElement.style;for(const[k,v]of[['p1',P.p1],['p2',P.p2]]){r.setProperty(`--${k}b`,v.b);r.setProperty(`--${k}s`,v.s);r.setProperty(`--${k}i`,v.i);}r.setProperty('--sel',P.sel);$('side-0').nextElementSibling.textContent=P.n[0];$('side-1').nextElementSibling.textContent=P.n[1];for(const el of document.querySelectorAll('.nm1'))el.textContent=P.n[0].toLowerCase();for(const el of document.querySelectorAll('.nm2'))el.textContent=P.n[1].toLowerCase();}
+const CTL=[
+ {k:'ver',t:'Version',o:[['5','Official (Valkyrie)'],['2','No hand (old)']]},
+ {k:'side',t:'You play',o:[[1,'White'],[-1,'Black']]},
+ {k:'level',t:'Difficulty',o:LEVELS.map(l=>[l[0],l[1]])},
+ {k:'style',t:'Board',o:[['classica','Classic wood'],['casas','Squares (chess)'],['linhas','Lines (xiangqi)']]},
+ {k:'btema',t:'Board color',o:Object.entries(BT).map(([k,v])=>[k,`<i class="sw" style="background:${v.bg}"></i>${v.n}`])},
+ {k:'pieces',t:'Pieces',o:[['simbolos','Symbols'],['letras','Letters']]},
+ {k:'pcol',t:'Piece colors',o:Object.entries(PAL).map(([k,v])=>[k,`<i class="sw" style="background:${v.p1.b}"></i><i class="sw" style="background:${v.p2.b}"></i>${v.l}`])}
+];
+$('cfg').innerHTML=CTL.map(c=>`<fieldset><legend>${c.t}</legend><div class="seg">${c.o.map(([v,l],i)=>`<label><input type="radio" name="${c.k}" id="${c.k}-${i}"${cfg[c.k]===v?' checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('');
+for(const c of CTL)c.o.forEach(([v],i)=>$(c.k+'-'+i).addEventListener('change',()=>{cfg[c.k]=v;save();showLvl();if(c.k==='style'||c.k==='castle')drawBoard();if(c.k==='pieces'||c.k==='povos'){render();fillRic();}if(c.k==='btema')drawBoard();if(c.k==='pcol'){applyPal();render();fillRic();}}));
+applyPal();
+const showLvl=()=>{const L=LEVELS.find(l=>l[0]===game.level)||LEVELS[1];$('lvl').textContent=`${game.vq?'Official (Valkyrie)':game.e2?'Soldier hand (Dragon on e2)':game.ms?'Soldier hand (old)':'No hand (old)'} · AI ${L[1].toLowerCase()}`;};
+
+let st=null,lm=[],sel=null,dropT=0,targets=new Map(),thinking=false,over=null,reqId=0,hint=null,hinting=false,hintId=0,tut=null,tutPrev=null;
+let worker=null,mainAI=null;
+try{
+  const url=URL.createObjectURL(new Blob([SRC+'\nconst E=createEngine();onmessage=e=>{const d=e.data;const m=E.aiMove(d.o,d.moves,d.level,d.noise);postMessage({id:d.id,kind:d.kind,m});};'],{type:'text/javascript'}));
+  worker=new Worker(url);worker.onmessage=e=>e.data.kind==='hint'?onHint(e.data):onAI(e.data);worker.onerror=()=>{worker=null;if(thinking)askAI();};
+}catch(e){worker=null;}
+function askAI(){
+  const L=LEVELS.find(l=>l[0]===cfg.level)||LEVELS[1];game.level=cfg.level;showLvl();
+  const d={id:++reqId,o:optsFor(game),moves:game.moves.slice(),level:L[2],noise:L[3]};
+  thinking=true;renderUI();
+  if(worker)worker.postMessage(d);
+  else setTimeout(()=>{if(!mainAI)mainAI=new Function(SRC+'\nreturn createEngine;')()();onAI({id:d.id,m:mainAI.aiMove(d.o,d.moves,d.level,d.noise)});},30);
+}
+let lastAnim=0;
+function onAI(d){
+  if(d.id!==reqId||!thinking)return;
+  const wait=Math.max(0,400-(Date.now()-lastAnim));
+  setTimeout(()=>{if(d.id!==reqId||!thinking)return;thinking=false;if(d.m)play(d.m);else render();},wait);
+}
+const NM={reino:{1:'the Soldier',2:'the Guard',3:'the Soldier',4:'the Knight',5:'the Mage',6:'the Rook',7:'the Harpy',8:'the King',9:'the Dragon'},cla:{1:'the Warrior',2:'the Guard',3:'the Warrior',4:'the Scout',5:'the Druid',6:'the Chariot',7:'the Spider',8:'the Chief',9:'the Dragon'}};
+function askHint(){
+  if(thinking||hinting||over||st.s.side!==game.side)return;
+  hinting=true;hint=null;
+  const d={id:++hintId,kind:'hint',o:optsFor(game),moves:game.moves.slice(),level:5,noise:0,n:game.moves.length};
+  render();
+  if(worker)worker.postMessage(d);
+  else setTimeout(()=>{if(!mainAI)mainAI=new Function(SRC+'\nreturn createEngine;')()();onHint({id:d.id,kind:'hint',m:mainAI.aiMove(d.o,d.moves,d.level,d.noise)});},30);
+}
+function onHint(d){
+  if(d.id!==hintId||!hinting)return;
+  hinting=false;
+  if(d.m){hint={m:d.m};game.hints=(game.hints||0)+1;save();}
+  render();
+}
+$('bHint').addEventListener('click',askHint);
+function hintText(m){
+  const fr=m&127,to=(m>>7)&127,n=E.sqName,N=NM[povo(game.side===1)];
+  if(fr===127)return `Hint: ${(m>>14)===9?'summon':'place'} ${N[m>>14]} on ${n(to)}.`;
+  return `Hint: move ${N[Math.abs(st.s.b[fr])]} from ${n(fr)} to ${n(to)}${st.s.b[to]?', capturing':''}.`;
+}
+function load(){
+  setNames();
+  fillRic();
+  const r=E.replay(optsFor(game),game.moves);st=r;lm=E.legal(r.s);
+  over=null;
+  if(!lm.length)over={w:-r.s.side,why:E.inCheck(r.s)?'checkmate':'stalemate'};
+  else if(r.s.o.bareLoses&&E.bare(r.s,r.s.side))over={w:-r.s.side,why:'bare king'};
+  else if((r.seen.get(E.key(r.s))||0)>=3){const w=r.s.o.perp?E.perpWinner(r.s):0;over=w?{w,why:"the opponent's perpetual check"}:{w:0,why:'repetition'};}
+  sel=null;dropT=0;targets=new Map();
+}
+function play(m){
+  if(tut){tutPlay(m);return;}
+  hint=null;hinting=false;hintId++;
+  const fr=m&127,to=(m>>7)&127,cap=fr===127?0:st.s.b[to];
+  game.moves.push(m);save();load();render({fr,to,cap});lastAnim=Date.now();
+  if(!over&&st.s.side!==game.side)askAI();
+}
+function newGame(){if(tut){tut=null;tutPrev=null;document.body.classList.remove('tutmode');}cfg.styleVer=cfg.ver;reqId++;thinking=false;hint=null;hinting=false;hintId++;game={side:cfg.side,level:cfg.level,ranks:9,dragon:'q',gx:true,kb:true,kj:true,...VERS[cfg.ver],ver:cfg.ver,moves:[]};save();load();showLvl();render();if(game.side!==1)askAI();}
+$('bNew').addEventListener('click',newGame);
+$('bUndo').addEventListener('click',()=>{
+  if(thinking||!game.moves.length)return;
+  hint=null;hinting=false;hintId++;
+  game.moves.pop();
+  while(game.moves.length&&(game.moves.length%2===0?1:-1)!==game.side)game.moves.pop();
+  save();load();render();
+  if(st.s.side!==game.side)askAI();
+});
+
+function onSquare(i){
+  if(tut&&tut.done)return;
+  if(thinking||over||st.s.side!==game.side)return;
+  if((sel!==null||dropT)&&targets.has(i)){play(targets.get(i));return;}
+  const p=st.s.b[i];
+  if(p*game.side>0&&sel!==i){sel=i;dropT=0;targets=new Map();for(const m of lm)if((m&127)===i)targets.set((m>>7)&127,m);}
+  else{sel=null;dropT=0;targets=new Map();}
+  render();
+}
+function onHand(t){
+  if(tut&&tut.done)return;
+  if(thinking||over||st.s.side!==game.side)return;
+  if(dropT===t){dropT=0;targets=new Map();}
+  else{dropT=t;sel=null;targets=new Map();for(const m of lm)if((m&127)===127&&(m>>14)===t)targets.set((m>>7)&127,m);}
+  render();
+}
+$('board').addEventListener('click',e=>{const el=e.target.closest('[data-i]');if(el)onSquare(+el.dataset.i);});
+
+function render(anim){drawBoard(anim);renderUI();}
+const ICON={8:'<path d="M4.5 16.5 3.5 7.5l4.8 3.6L12 5l3.7 6.1 4.8-3.6-1 9z"/><rect x="4.5" y="17.8" width="15" height="2.6" rx="1"/>',
+ 2:'<path d="M12 3.5 19 6v6c0 4.4-3 7.4-7 8.8C8 19.4 5 16.4 5 12V6z"/><path d="M12 6.4 16.5 8v4c0 2.8-1.9 4.8-4.5 5.8-2.6-1-4.5-3-4.5-5.8V8z" fill="none" stroke="BG" stroke-width="1.3"/>',
+ 6:'<path d="M6 4.5h2.6v2.2h1.9V4.5h3v2.2h1.9V4.5H18v5l-2 1.6v5.4l1.8 1.3v2.7H6.2v-2.7L8 16.5v-5.4L6 9.5z"/>',
+ 5:'<circle cx="12" cy="4.6" r="1.7"/><path d="M12 6.8c3.4 2.3 4.7 5.3 3.8 8.4H8.2c-.9-3.1.4-6.1 3.8-8.4z"/><path d="M13.6 9.2l-2.6 3" stroke="BG" stroke-width="1.5" stroke-linecap="round"/><rect x="6.8" y="16.6" width="10.4" height="2.4" rx="1"/><rect x="5.5" y="19.6" width="13" height="1.6" rx=".8"/>',
+ 4:'<path d="M7.5 20.5h10.5v-2.2c.6-5.2-1.4-9.6-5.3-12L12.3 4l-1.7 1.9C8.2 6.6 6.3 8.6 5.4 11.3l-.6 2.4c.6 1.1 1.8 1.4 2.8.8l2.6-1.6c.5 2.2-.4 4.1-2.7 5.7z"/><circle cx="10.4" cy="8.9" r="1" fill="BG"/>',
+ 7:'<path d="M4.2 12.4 16.8 6.6l1.6 3.4L6 15.9z"/><rect x="16.3" y="5.4" width="3.2" height="5.4" rx="1" transform="rotate(-25 17.9 8.1)"/><circle cx="9.3" cy="16.6" r="3.6"/><circle cx="9.3" cy="16.6" r="1.3" fill="BG"/><rect x="4" y="20" width="16" height="1.6" rx=".8"/>',
+ 1:'<circle cx="12" cy="7.2" r="3.1"/><path d="M9.6 11h4.8l1.6 6.2H8z"/><rect x="6.5" y="17.8" width="11" height="2.6" rx="1"/>'};
+ICON[5]='<path d="M14.2 2.4c-3.6 2.2-6 7.3-7.4 14.6h11L15 9.4z"/><ellipse cx="12.2" cy="18.4" rx="8.6" ry="2.3"/><path d="m11.9 10.6.8 1.6 1.7.3-1.3 1.2.3 1.7-1.5-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3z" fill="BG"/>';ICON[7]='<circle cx="12" cy="7" r="2.2"/><path d="m12.6 7.2 2.2 1-2.1.9z"/><path d="M12 9.4c-1.6 0-2.4 1.2-2.4 2.9 0 2 .8 3.8 2.4 5.6 1.6-1.8 2.4-3.6 2.4-5.6 0-1.7-.8-2.9-2.4-2.9z"/><path d="m9.6 17 2.4 4.8 2.4-4.8-2.4 1.2z"/><path d="M10.2 11.2C7.6 8.4 4.8 7.6 1.6 8.2l.3 1.5h2.2L2 11.3l2.5-.2-1.6 1.9 2.7-.5-1 1.8 2.6-.7c1.2-.2 2.4.1 3.6.9z"/><path d="M13.8 11.2c2.6-2.8 5.4-3.6 8.6-3l-.3 1.5h-2.2l2.1 1.6-2.5-.2 1.6 1.9-2.7-.5 1 1.8-2.6-.7c-1.2-.2-2.4.1-3.6.9z"/>';ICON[1]='<path d="M12 2.4c-4.4 0-7.6 3.6-7.6 8.4v8.6l3.4 2.4h8.4l3.4-2.4v-8.6c0-4.8-3.2-8.4-7.6-8.4z"/><path d="M7.4 12.4h9.2v9.6H7.4z" fill="BG"/><rect x="10.9" y="9" width="2.2" height="9.6" rx=".7"/><path d="M4.4 11.4h15.2" stroke="BG" stroke-width="1" fill="none"/>';
+ICON[3]=ICON[1];
+const ICONC={8:'<path d="M5.2 14c0-4.2 3-7.4 6.8-7.4s6.8 3.2 6.8 7.4v1.4H5.2z"/><path d="M6.2 10.6C3.8 9.7 2.6 7.3 3 4.2c1.1 2 2.6 3.1 4.8 3.5zM17.8 10.6c2.4-.9 3.6-3.3 3.2-6.4-1.1 2-2.6 3.1-4.8 3.5z"/><rect x="4.4" y="15.4" width="15.2" height="3.2" rx="1"/><circle cx="12" cy="17" r="1" fill="BG"/>',5:'<path d="M4.6 19.4C4.4 10.6 9.6 4.8 19.6 4.2c.4 9.8-5.4 15.4-15 15.2z"/><path d="M6.4 17.6 16.2 7.8M9.4 14.6l-.6-3.2M12.2 11.8l-.4-3M10.6 13.4l3.2.4M13.4 10.6l3 .3" fill="none" stroke="BG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3"/><path d="M3.2 20.8 5.4 18.6" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>',6:'<path d="M2.6 12.8V6.2c3.4 0 6.6.6 9.4 2.2 1.8 1 3 2.6 3.6 4.4z"/><circle cx="8" cy="16.4" r="4.9" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/><path d="M8 11.5v9.8M3.1 16.4h9.8M4.5 12.9l7 7M11.5 12.9l-7 7" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.1"/><circle cx="8" cy="16.4" r="1.4"/><path d="m1.2 16.4 1.8-.9v1.8z"/><path d="M14.2 12.8 21.6 11" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/><path d="M21.8 8.6v4.6" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>',4:'<path d="M12 2.2c-3.8 1.4-5.6 4.8-5.6 8.6 0 1.6-.6 3.2-1.8 4.6L3 21.6h18l-1.6-6.2c-1.2-1.4-1.8-3-1.8-4.6 0-3.8-1.8-7.2-5.6-8.6z"/><ellipse cx="12" cy="11" rx="2.7" ry="3.3" fill="BG"/><circle cx="11" cy="10.8" r=".75"/><circle cx="13" cy="10.8" r=".75"/>',7:'<ellipse cx="12" cy="15" rx="3.6" ry="4.6"/><circle cx="12" cy="8.8" r="2.5"/><path d="M9.6 9.6 6 6.4 3.4 7.4M9.4 11.6 4.8 10.6 2.6 12.6M9.2 14.2 4.8 15.4 3.2 18.6M9.8 16.8 6.8 19.8 6.4 22.2M14.4 9.6 18 6.4l2.6 1M14.6 11.6l4.6-1 2.2 2M14.8 14.2l4.4 1.2 1.6 3.2M14.2 16.8l3 3 .4 2.4" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M12 13v4.6" fill="none" stroke="BG" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2"/>',1:'<path d="M12 4v17.8" fill="none" stroke="FG" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M10.9 4.4C6.8 3.8 3.4 6.6 3.4 10.6s3.4 6.8 7.5 6.2z"/><path d="M13.1 4.4c4.1-.6 7.5 2.2 7.5 6.2s-3.4 6.8-7.5 6.2z"/><path d="M7.2 7.4c-1.4 1-2 2.2-2 3.2s.6 2.2 2 3.2" fill="none" stroke="BG" stroke-width="1" stroke-linecap="round"/><path d="M16.8 7.4c1.4 1 2 2.2 2 3.2s-.6 2.2-2 3.2" fill="none" stroke="BG" stroke-width="1" stroke-linecap="round"/>'};ICONC[3]=ICONC[1];
+ICON[9]='<path d="M3.6 3l5.2 4.6h6.4L20.4 3l-1.3 6.6 1.4 3.6-2.8 2-.9 5.2H7.2l-.9-5.2-2.8-2 1.4-3.6z"/><circle cx="9.5" cy="11.4" r="1.2" fill="BG"/><circle cx="14.5" cy="11.4" r="1.2" fill="BG"/><circle cx="10.7" cy="17.4" r=".75" fill="BG"/><circle cx="13.3" cy="17.4" r=".75" fill="BG"/>';
+const sym=()=>cfg.pieces!=='letras';
+const VICON='<path d="M8.6 8.8C7.2 6.2 5.4 4 2.8 2.4c-.2 1.4.1 2.6.8 3.6-1 .1-1.8 0-2.5-.4.3 1.4 1.1 2.5 2.3 3.2-.8.3-1.6.4-2.4.3.7 1.3 1.9 2.2 3.5 2.6-.6.4-1.2.7-1.9.8 1.4.9 3 1.1 4.6.6z"/><path d="M15.4 8.8C16.8 6.2 18.6 4 21.2 2.4c.2 1.4-.1 2.6-.8 3.6 1 .1 1.8 0 2.5-.4-.3 1.4-1.1 2.5-2.3 3.2.8.3 1.6.4 2.4.3-.7 1.3-1.9 2.2-3.5 2.6.6.4 1.2.7 1.9.8-1.4.9-3 1.1-4.6.6z"/><path d="M6.8 15.6c0-4.4 2.3-7.8 5.2-7.8s5.2 3.4 5.2 7.8z"/><path d="M12 9.4v5.2" fill="none" stroke="BG" stroke-width="1.1" stroke-linecap="round"/><rect x="6" y="15" width="12" height="2.2" rx=".9"/><path d="M11 17h2v3.8l-1 1.2-1-1.2z"/><path d="M6.8 17h2.4l-.6 3.6H7.2z"/><path d="M17.2 17h-2.4l.6 3.6h1.4z"/>',DICON=ICON[9],QICON='<path d="M4 17 3 8.6l3 3.3 1.5-5.3L10 11.6l2-6.1 2 6.1 2.5-5 1.5 5.3 3-3.3-1 8.4z"/><circle cx="3" cy="7.4" r="1.3"/><circle cx="7.5" cy="5.4" r="1.3"/><circle cx="12" cy="4.3" r="1.3"/><circle cx="16.5" cy="5.4" r="1.3"/><circle cx="21" cy="7.4" r="1.3"/><rect x="4" y="18.2" width="16" height="2.5" rx="1"/>';
+function setNames(){const q=game&&/^p9q/.test(game.setup||''),v=!!(game&&game.vq);if(q)E.LET[9]='Q';else{const L=['','S','G','S','N','M','R','H','K',v?'V':'D'];for(let i=0;i<10;i++)E.LET[i]=L[i];}ICON[9]=q?QICON:v?VICON:DICON;NM.reino[9]=NM.cla[9]=v?'the Valkyrie':'the Dragon';}
+const povo=w=>{const me=!game||game.side===1;if(cfg.povos==='rc')return w===me?'reino':'cla';if(cfg.povos==='cr')return w===me?'cla':'reino';return 'reino';};
+const ico=(t,w,set)=>((set||povo(w))==='cla'&&ICONC[t])||ICON[t];
+const iconG=(t,x,y,w,sc)=>`<g transform="translate(${x-12*sc} ${y-12*sc}) scale(${sc})" fill="${pc(w).i}">${ico(t,w).replaceAll('BG',pc(w).b).replaceAll('FG',pc(w).i)}</g>`;
+const iconH=(t,w,px,set)=>`<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="${pc(w).i}" aria-hidden="true">${ico(t,w,set).replaceAll('BG',pc(w).b).replaceAll('FG',pc(w).i)}</svg>`;
+const tokH=(t,w,set)=>`<span class="tok ${w?'tw':'tb'}">${sym()?iconH(t,w,17,set):E.LET[t]}</span>`;
+const sqFill=(f,r,H)=>{const l=(f+r)%2;if(game&&game.nr)return l?bt().sl:bt().sd;if(H%2)return r===(H-1)/2?(l?'#e6ead5':'#94a97f'):(l?'#f0d9b5':'#b58863');return r<H/2?(l?'#f0d9b5':'#b58863'):(l?'#e6ead5':'#94a97f');};
+function drawBoard(anim){
+  const noC=(game.setup||'p5')==='p9d'||cfg.castle==='nenhum'||!!game.kfree;
+  const T=bt(),s=st.s,b=s.b,H=b.length/9,flip=game.side===-1,L=cfg.style==='linhas',Q=40,X=L?46:18,Y=L?28:6,o=L?0:20;
+  const px=f=>X+(flip?8-f:f)*Q,py=r=>Y+(flip?r:H-1-r)*Q;
+  const cx=i=>px(i%9)+o,cy=i=>py((i/9)|0)+o;
+  $('board').setAttribute('viewBox',L?`0 0 392 ${Y+(H-1)*Q+44}`:`0 0 384 ${Y+H*Q+18}`);
+  const last=tut?tut.last:(game.moves.length?game.moves[game.moves.length-1]:-1);
+  let h='',cm='';
+  const ln=(x1,y1,x2,y2,c,w,da)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="${da?'butt':'round'}"${da?` stroke-dasharray="${da}"`:''} pointer-events="none"/>`;
+  if(L){
+    h+=`<rect x="${X-24}" y="${Y-24}" width="${8*Q+48}" height="${(H-1)*Q+48}" rx="8" fill="${T.bg}"/>`;if(game.setup==='dt'||game.setup==='dz')for(const[r0,w]of[[0,true],[H-3,false]])h+=`<rect x="${X}" y="${Math.min(py(r0),py(r0+2))}" width="${8*Q}" height="${2*Q}" fill="${pc(w).b}" fill-opacity=".22" pointer-events="none"/>`+(game.setup==='dz'?`<rect x="${X+3*Q}" y="${Math.min(py(r0),py(r0+2))}" width="${2*Q}" height="${2*Q}" fill="${pc(w).b}" fill-opacity=".3" pointer-events="none"/>`:'');{let g='';const P=(a,b)=>`${X+a*Q} ${Y+b*Q}`,E=H+2;for(let c=-E;c<=8+E;c++){if(((c%2)+2)%2)continue;g+=`<path d="M${P(c-.5-2,-2)}L${P(c-.5+E,E)}L${P(c+.5+E,E)}L${P(c+.5-2,-2)}Z"/>`;g+=`<path d="M${P(c-.5+2,-2)}L${P(c-.5-E,E)}L${P(c+.5-E,E)}L${P(c+.5+2,-2)}Z"/>`;}h+=`<defs><clipPath id="bc"><rect x="${X}" y="${Y}" width="${8*Q}" height="${(H-1)*Q}"/></clipPath></defs><g clip-path="url(#bc)" fill="${T.st}" fill-opacity="${T.op}" pointer-events="none">${g}</g>`;}
+    for(let r=0;r<H;r++)for(let f=0;f<9;f++)h+=`<rect data-i="${r*9+f}" x="${px(f)-Q/2}" y="${py(r)-Q/2}" width="${Q}" height="${Q}" fill="transparent"/>`;
+    const dl=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.ln}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.01 6.66" pointer-events="none"/>`;
+    for(let k=0;k<H;k++)if(game.nr||!(H%2&&k===(H-1)/2)){const y=Y+k*Q;if(!noC&&(k===1||k===H-2))h+=ln(X,y,X+3*Q,y,T.ln,1.4)+dl(X+3*Q,y,X+5*Q,y)+ln(X+5*Q,y,X+8*Q,y,T.ln,1.4);else h+=ln(X,y,X+8*Q,y,T.ln,1.4);}
+    for(let f=1;f<8;f++){const x=X+f*Q;if(!noC&&f===4)h+=dl(x,Y,x,Y+2*Q)+ln(x,Y+2*Q,x,Y+(H-3)*Q,T.ln,1.4)+dl(x,Y+(H-3)*Q,x,Y+(H-1)*Q);else h+=ln(x,Y,x,Y+(H-1)*Q,T.ln,1.4);}
+    h+=`<rect x="${X}" y="${Y}" width="${8*Q}" height="${(H-1)*Q}" fill="none" stroke="${T.ln}" stroke-width="2.6" pointer-events="none"/>`;
+    if(!noC&&cfg.castle==='cantos')for(const r0 of[0,H-3]){const xa=Math.min(px(3),px(5)),xb=xa+2*Q,ya=Math.min(py(r0),py(r0+2)),yb=ya+2*Q,d=19,Lg=9,p='stroke="#5b4126" stroke-width="3" fill="none" stroke-linecap="square" pointer-events="none"';
+      cm+=`<path d="M${xa-d} ${ya-d+Lg}V${ya-d}H${xa-d+Lg}" ${p}/><path d="M${xb+d-Lg} ${ya-d}H${xb+d}V${ya-d+Lg}" ${p}/><path d="M${xa-d} ${yb+d-Lg}V${yb+d}H${xa-d+Lg}" ${p}/><path d="M${xb+d-Lg} ${yb+d}H${xb+d}V${yb+d-Lg}" ${p}/>`;}
+    if(!game.nr){const dy=Y+(H-1)/2*Q;h+=ln(X,dy,X+8*Q,dy,T.ln,3.2,'9 6');}
+  }else{
+    const inC=(f,r)=>f>=3&&f<=5&&(r<=2||r>=H-3);
+    for(let r=0;r<H;r++)for(let f=0;f<9;f++)h+=`<rect data-i="${r*9+f}" x="${px(f)}" y="${py(r)}" width="${Q}" height="${Q}" fill="${cfg.style==='classica'?((f+r)%2?(r<=2||r>=H-3?'#d9b382':'#f0d9b5'):(r<=2||r>=H-3?'#8e6140':'#b58863')):sqFill(f,r,H)}"/>`;
+    if((game.setup==='dt'||game.setup==='dz')&&cfg.style!=='classica')for(const[r0,w]of[[0,true],[H-3,false]])for(const[f0,n,op]of game.setup==='dz'?[[0,3,.22],[3,3,.72],[6,3,.22]]:[[0,9,.22]])h+=`<rect x="${Math.min(px(f0),px(f0+n-1))}" y="${Math.min(py(r0),py(r0+2))}" width="${n*Q}" height="${3*Q}" fill="${pc(w).b}" fill-opacity="${op}" pointer-events="none"/>`;
+    if(cfg.style==='classica'){h+=`<rect x="${X}" y="${Y}" width="${9*Q}" height="${H*Q}" fill="none" stroke="#3b2814" stroke-width="2.4" pointer-events="none"/>`;if(!noC)for(const r0 of[0,H-3]){const x0=Math.min(px(3),px(5)),y0=Math.min(py(r0),py(r0+2));for(const[dx,dy]of[[0,0],[3,0],[0,3],[3,3]]){const sx=dx?-1:1,sy=dy?-1:1,cx=x0+dx*Q+sx*1.3,cy=y0+dy*Q+sy*1.3,L=11;h+=`<path d="M${cx} ${cy+sy*L}V${cy}H${cx+sx*L}" fill="none" stroke="#2a1a0c" stroke-width="2.6" stroke-linecap="butt" pointer-events="none"/>`;}}}
+  }
+  const mark=(i,c,op)=>L?`<circle cx="${cx(i)}" cy="${cy(i)}" r="19.5" fill="${c}" opacity="${op}" pointer-events="none"/>`:`<rect x="${px(i%9)}" y="${py((i/9)|0)}" width="${Q}" height="${Q}" fill="${c}" opacity="${op}" pointer-events="none"/>`;
+  if(last>=0){const fr=last&127,to=(last>>7)&127;if(fr!==127)h+=mark(fr,'#ffd400',.45);h+=mark(to,'#ffd400',.5);}
+  if(sel!==null)h+=mark(sel,'#f3d27a',.55);
+  if(!L){
+    const x0=Math.min(px(3),px(5));
+    if(!noC&&cfg.castle==='cantos')for(const rr of[[0,2],[H-3,H-1]]){const ya=Math.min(py(rr[0]),py(rr[1])),xa=x0+2,xb=x0+3*Q-2,yt=ya+2,yb=ya+3*Q-2,Lg=11,p='stroke="#5b4126" stroke-width="3.5" fill="none" stroke-linecap="square" pointer-events="none"';
+      cm+=`<path d="M${xa} ${yt+Lg}V${yt}H${xa+Lg}" ${p}/><path d="M${xb-Lg} ${yt}H${xb}V${yt+Lg}" ${p}/><path d="M${xa} ${yb-Lg}V${yb}H${xa+Lg}" ${p}/><path d="M${xb-Lg} ${yb}H${xb}V${yb-Lg}" ${p}/>`;}
+  }
+  const chkSide=E.inCheck(s)?s.side:0;
+  const tokSvg=(p,x,y,ck)=>{const w=p>0,t=Math.abs(p);return `<circle cx="${x}" cy="${y+1.5}" r="16.5" fill="#000" opacity=".22"/>${ck?`<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="#fff" stroke-width="5.5"/><circle cx="${x}" cy="${y}" r="19" fill="none" stroke="#e0102f" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="16.5" fill="${pc(w).b}" stroke="${pc(w).s}" stroke-width="1.5"/>${sym()?iconG(t,x,y,w,1.12):`<text x="${x}" y="${y+6}" text-anchor="middle" font-family="Archivo,Inter,sans-serif" font-weight="800" font-size="17" fill="${pc(w).i}">${E.LET[t]}</text>`}`;};
+  if(anim&&anim.cap)h+=`<g id="capp" pointer-events="none">${tokSvg(anim.cap,cx(anim.to),cy(anim.to),false)}</g>`;
+  for(let i=0;i<b.length;i++){const p=b[i];if(!p)continue;const t=Math.abs(p),ck=chkSide&&t===P.KING&&(p>0?1:-1)===chkSide;
+    if(anim&&i===anim.to){const st0=anim.fr===127?'opacity:0':`transform:translate(${cx(anim.fr)-cx(i)}px,${cy(anim.fr)-cy(i)}px)`;h+=`<g id="mvp" pointer-events="none" style="${st0}">${tokSvg(p,cx(i),cy(i),ck)}</g>`;continue;}
+    h+=`<g pointer-events="none">${tokSvg(p,cx(i),cy(i),ck)}</g>`;}
+  if(anim&&anim.fr===127)h+=`<g pointer-events="none"><circle class="spark" cx="${cx(anim.to)}" cy="${cy(anim.to)}" r="18" fill="none" stroke="#f3d27a" stroke-width="3"/><circle class="spark" cx="${cx(anim.to)}" cy="${cy(anim.to)}" r="10" fill="#f3d27a" opacity=".5" style="animation-delay:.12s"/></g>`;
+h+=cm;
+  for(const[i]of targets)h+=b[i]?`<circle cx="${cx(i)}" cy="${cy(i)}" r="19" fill="none" stroke="${pal().sel}" stroke-width="3.5" pointer-events="none"/>`:`<circle cx="${cx(i)}" cy="${cy(i)}" r="6.5" fill="${pal().sel}" opacity="${pal().dot}" pointer-events="none"/>`;
+  if(hint){const m=hint.m,fr=m&127,to=(m>>7)&127,G='#1f9d55';
+    h+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0,0L10,5L0,10z" fill="${G}"/></marker></defs>`;
+    h+=`<circle cx="${cx(to)}" cy="${cy(to)}" r="19.5" fill="none" stroke="${G}" stroke-width="3.5" pointer-events="none"/>`;
+    if(fr!==127){const x1=cx(fr),y1=cy(fr),x2=cx(to),y2=cy(to),d=Math.hypot(x2-x1,y2-y1)||1,k=(d-15)/d;h+=`<circle cx="${x1}" cy="${y1}" r="19.5" fill="none" stroke="${G}" stroke-width="3.5" pointer-events="none"/><line x1="${x1}" y1="${y1}" x2="${x1+(x2-x1)*k}" y2="${y1+(y2-y1)*k}" stroke="${G}" stroke-width="6" stroke-linecap="round" opacity=".85" marker-end="url(#ah)" pointer-events="none"/>`;}
+  }
+  for(let f=0;f<9;f++)h+=`<text x="${px(f)+o}" y="${L?Y+(H-1)*Q+40:Y+H*Q+14}" text-anchor="middle" font-size="11" fill="currentColor" pointer-events="none">${'abcdefghi'[f]}</text>`;
+  for(let r=0;r<H;r++)h+=`<text x="${L?X-30:X-4}" y="${py(r)+o+4}" text-anchor="end" font-size="11" fill="currentColor" pointer-events="none">${r+1}</text>`;
+  $('board').innerHTML=h;
+  if(anim)requestAnimationFrame(()=>requestAnimationFrame(()=>{const g=$('mvp');if(g){g.style.transform='translate(0px,0px)';g.style.opacity='1';}const c=$('capp');if(c)c.style.opacity='0';}));
+}
+function renderUI(){
+  const s=st.s;const chkSide=E.inCheck(s)?s.side:0;
+  const me=game.side===1?0:1;
+  const vqFree=sd=>{let c=0;for(const p of s.b){const t=p*sd;if(t===2||t===4||t===5||t===6||t===7)c++;}return c<10;};const hand=(arr,mine)=>{if(!game.reserve)return'';const T=bt(),w=mine?game.side===1:game.side!==1,items=[9,1,2,4,5,6,7].filter(t=>arr[t]);
+    const disc=t=>`<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="21.5" r="16.5" fill="#000" opacity=".25"/><circle cx="20" cy="20" r="16.5" fill="${pc(w).b}" stroke="${pc(w).s}" stroke-width="1.5"/>${sym()?iconG(t,20,20,w,1.12):`<text x="20" y="26" text-anchor="middle" font-family="Archivo,Inter,sans-serif" font-weight="800" font-size="17" fill="${pc(w).i}">${E.LET[t]}</text>`}</svg>`;
+    const slots=items.map(t=>{const n=arr[t],lock=t===9&&game.vq&&!vqFree(w?1:-1),nm=NM[povo(w)][t].replace(/^the /,''),lab=`${nm}${n>1?` ×${n}`:''}${lock?', locked':''}`,inner=`${disc(t)}${n>1?`<span class="cnt">×${n}</span>`:''}${lock?'<span class="lk">locked</span>':''}`,cls=`slot${mine&&dropT===t?' on':''}${lock?' locked':''}`;
+      return mine?`<button class="${cls}" data-t="${t}" aria-label="${lab}" title="${lock?'The Valkyrie only enters after you lose a piece that is not a Soldier':`Place ${nm}`}"${lock?' disabled':''}>${inner}</button>`:`<span class="${cls}" role="img" aria-label="${lab}">${inner}</span>`;}).join('');
+    return `<div class="tray" style="background:${T.bg};border-color:${T.st}"><span class="tlab" style="color:${T.ln}">${mine?'Your reserve':'AI reserve'}</span><div class="slots">${slots||`<span class="tempty" style="color:${T.ln}">empty</span>`}</div></div>`;};
+  $('handTop').innerHTML=hand(s.hand[1-me],false);$('handBot').innerHTML=hand(s.hand[me],true);
+  for(const bt of $('handBot').querySelectorAll('[data-t]'))bt.addEventListener('click',()=>onHand(+bt.dataset.t));
+  const stx=$('status');stx.className='';
+  if(over){if(!over.w)stx.textContent=`Draw by ${over.why}.`;else if(over.w===game.side){stx.textContent=`You won by ${over.why}!`;stx.className='win';}else{stx.textContent=`The AI won by ${over.why}.`;stx.className='lose';}}
+  else if(thinking)stx.textContent='The AI is thinking…';
+  else if(hinting)stx.textContent='Looking for the best move…';
+  else if(hint)stx.textContent=hintText(hint.m);
+  else stx.textContent=chkSide?'Your turn · you are in check':(game.moves.length?'Your turn':'Your turn. Tap a piece to see its moves. New here? Try the Tutorial.');
+  $('bHint').disabled=thinking||hinting||!!over||st.s.side!==game.side;
+  $('hintsUsed').textContent=game.hints?`· hints used: ${game.hints}`:'';
+  $('bUndo').disabled=thinking||!game.moves.some((m,k)=>(k%2===0?1:-1)===game.side);
+  const ns=[],caps={'1':[],'-1':[]};const rs=E.setup(optsFor(game));
+  for(const m of game.moves){ns.push(E.notation(rs,m));const fr=m&127,to=(m>>7)&127;if(fr!==127&&rs.b[to])caps[rs.side].push(rs.b[to]);E.make(rs,m);}
+  const ORD=[9,6,4,5,2,3,0,1,7,-1];
+  const toks=arr=>arr.slice().sort((x,y)=>ORD[Math.abs(x)]-ORD[Math.abs(y)]).map(p=>tokH(Math.abs(p),p>0)).join('');
+  const mine=caps[String(game.side)],theirs=caps[String(-game.side)];
+  $('capBot').innerHTML=`<b>You captured:</b>${mine.length?toks(mine):'nothing yet'}`;
+  $('capTop').innerHTML=`<b>The AI captured:</b>${theirs.length?toks(theirs):'nothing yet'}`;
+  $('moves').innerHTML=ns.length?ns.map((n,k)=>(k%2===0?`<em>${k/2+1}.</em>`:'')+`<span${k===ns.length-1?' class="cur"':''}>${n}</span>`).join(' '):'<span style="color:var(--mut)">No moves yet.</span>';
+  const mv=$('moves');mv.scrollTop=mv.scrollHeight;
+  $('tut').hidden=!tut;if(tut)tutUI();
+}
+function fillRic(){for(const el of document.querySelectorAll('.ric'))el.innerHTML=tokH(+el.dataset.t,true,el.dataset.p||'reino');}
+const TL={K:8,G:2,R:6,N:4,M:5,H:7,S:1,V:9};
+const sqi=n=>'abcdefghi'.indexOf(n[0])+9*(+n.slice(1)-1);
+const FULL={a1:'R',b1:'N',d1:'G',e1:'K',f1:'G',g1:'M',h1:'N',i1:'R',c2:'H',g2:'H',a3:'S',b3:'S',c3:'S',d3:'S',e3:'S',f3:'S',g3:'S',h3:'S',i3:'S',a9:'r',b9:'n',c9:'m',d9:'g',e9:'k',f9:'g',g9:'m',h9:'n',i9:'r',c8:'h',g8:'h',a7:'s',b7:'s',c7:'s',d7:'s',e7:'s',f7:'s',g7:'s',h7:'s',i7:'s'};
+const isMate=s=>!E.legal(s).length&&E.inCheck(s);
+const LESSONS=[
+ {title:'The King and his castle',pos:{e2:'K',e9:'k'},
+  text:['[K] The King moves 1 square in any direction, like the chess king.','He can never leave his castle: the 3×3 squares from d1 to f3 (d7 to f9 for black). Tap the King to see where he can go.'],
+  tasks:[{ask:'Move your King to f3.',check:x=>x.piece===8&&x.to===sqi('f3')}],
+  win:'Well done. The King is safe in his castle, but he can never run away from it, so he needs defenders.'},
+ {title:'The Guard',pos:{e1:'K',e3:'G',e9:'k'},
+  text:['[G] The Guard moves 1 square in a straight line: forward, back, left or right.','Unlike the King, the Guard can leave the castle.'],
+  tasks:[{ask:'Move the Guard out of the castle, to e4.',check:x=>x.piece===2&&x.to===sqi('e4')}],
+  win:'The Guard can stay home to defend the King or go out and fight.'},
+ {title:'The Rook and the Knight',pos:{e1:'K',a1:'R',b1:'N',b2:'S',c2:'S',a7:'s',e9:'k'},
+  text:['[R] The Rook moves any number of squares in a straight line, like in chess.','[N] The Knight moves in an L and jumps over any piece in its way, like in chess.','Every piece captures by moving onto an enemy piece, except the Harpy.'],
+  tasks:[{ask:'Capture the black Soldier on a7 with your Rook.',check:x=>x.piece===6&&x.to===sqi('a7'),yes:'Captured! A captured Soldier goes to your hand. More on that soon.'},
+         {ask:'Now jump the Knight over your Soldiers, to c3.',check:x=>x.piece===4&&x.to===sqi('c3')}],
+  win:'The Knight is the only piece that jumps over others when it moves.'},
+ {title:'The Mage',pos:{e1:'K',c1:'M',g6:'h',e9:'k'},
+  text:['[M] The Mage moves any number of squares diagonally, like the chess bishop.','In your own territory (your first 3 ranks), it can also move or capture 1 square straight. That is how it changes the color of its square.'],
+  tasks:[{ask:'Step the Mage 1 square straight, to c2.',check:x=>x.piece===5&&x.to===sqi('c2'),yes:'Now it stands on a light square and can reach new diagonals.'},
+         {ask:'Capture the black Harpy on g6 along the diagonal.',check:x=>x.piece===5&&x.to===sqi('g6')}],
+  win:'Outside your territory, the Mage moves only diagonally.'},
+ {title:'The Harpy',pos:{e1:'K',c2:'H',c3:'S',c7:'r',h2:'n',e9:'k'},
+  text:['[H] The Harpy moves like the Rook when it does not capture.','To capture, it must jump over exactly one piece of any color on the same line, and land on the first piece behind it. It moves like the cannon in xiangqi.','It cannot capture the Knight on h2: there is no piece in between to jump over.'],
+  tasks:[{ask:'Capture the black Rook on c7 by jumping over your Soldier.',check:x=>x.piece===7&&x.to===sqi('c7')}],
+  win:'Always look for a piece to jump over: the Harpy needs one to attack.'},
+ {title:'The Soldier',pos:{e1:'K',e4:'S',b7:'S',a7:'g',e9:'k'},
+  text:['[S] The Soldier moves and captures 1 square forward. It never captures diagonally.','In enemy territory (ranks 7 to 9 for you), it also moves and captures sideways and backward.','Soldiers are never promoted.'],
+  tasks:[{ask:'Move the Soldier on e4 one square forward.',check:x=>x.piece===1&&x.fr===sqi('e4')&&x.to===sqi('e5')},
+         {ask:'Now capture the black Guard on a7 with the Soldier on b7, sideways.',check:x=>x.piece===1&&x.to===sqi('a7')}],
+  win:'Alone a Soldier is weak, but in enemy territory it becomes dangerous.'},
+ {title:'The hand',pos:{e1:'K',a1:'R',d2:'G',a5:'s',e9:'k'},
+  text:['When you capture a Soldier, it goes to your hand and changes sides.','On your turn, instead of moving, you can place a piece from your hand on an empty square next to any of your pieces (the 8 squares around it). Never inside a castle, and never giving check.'],
+  tasks:[{ask:'Capture the black Soldier on a5 with your Rook.',check:x=>x.piece===6&&x.to===sqi('a5'),yes:'The Soldier is now in your hand, below the board.'},
+         {ask:'Tap the Soldier in your hand, then place it next to one of your pieces.',check:x=>x.drop&&x.piece===1}],
+  win:'Soldiers come back as many times as they are captured. Nothing is ever fully lost.'},
+ {title:'The Valkyrie',pos:Object.fromEntries(Object.entries(FULL)),hand:{9:1},
+  text:['[V] The Valkyrie moves like the Rook and the Mage together, like the chess queen. She is the strongest piece.','She starts in your hand and enters only once, after you lose a piece that is not a Soldier. Until then she is locked.','Here your Mage on c1 has already fallen, so she can descend from the sky.'],
+  tasks:[{ask:'Tap the Valkyrie in your hand and place her next to one of your pieces, outside the castles.',check:x=>x.drop&&x.piece===9}],
+  win:'If the Valkyrie is captured, she leaves the game for good.'},
+ {title:'Check and checkmate',pos:{e1:'K',a1:'R',e9:'k',d8:'s',e8:'s',f8:'s'},
+  text:['Check means attacking the enemy King. If the King has no way out, it is checkmate and you win.','You also win if your opponent has no legal move at all, or has only the King left with an empty hand.'],
+  tasks:[{ask:'Give checkmate with your Rook.',check:x=>isMate(x.s),no:'That is not checkmate yet. Look at the black King\u2019s last open line.'}],
+  win:'Checkmate! The black King is trapped in his own castle.'},
+ {title:'Draws, and you are ready',pos:null,
+  text:['If the same position appears 3 times, the game is a draw.','But if only one player gave check on every move since that position first appeared, that player loses: perpetual check is not allowed.','There is no castling, no double step and no en passant. Now try it against the AI!'],
+  tasks:[]}
+];
+delete LESSONS[7].pos.c1;
+function tutG(){return{side:1,level:cfg.level,ranks:9,dragon:'q',gx:true,kb:true,kj:true,...VERS['5'],ver:'5',moves:[]};}
+function tutBoard(L){const s=E.setup(optsFor(tutG()));if(L.pos){s.b.fill(0);for(const k in L.pos){const c=L.pos[k],t=TL[c.toUpperCase()];s.b[sqi(k)]=c===c.toUpperCase()?t:-t;}s.ks[0]=s.b.indexOf(8);s.ks[1]=s.b.indexOf(-8);s.hand[0].fill(0);s.hand[1].fill(0);}if(L.hand)for(const t in L.hand)s.hand[0][t]=L.hand[t];s.side=1;return s;}
+function startTut(i){if(!tut)tutPrev=game;reqId++;thinking=false;hint=null;hinting=false;hintId++;game=tutG();const L=LESSONS[i],s=tutBoard(L);tut={i,k:0,s,last:-1,done:!L.tasks.length,msg:null,bad:false};st={s,seen:new Map()};lm=tut.done?[]:E.legal(s);over=null;sel=null;dropT=0;targets=new Map();setNames();fillRic();document.body.classList.add('tutmode');render();try{$('tut').scrollIntoView({block:'nearest'});}catch(e){}}
+function endTut(fresh){tut=null;document.body.classList.remove('tutmode');game=tutPrev;tutPrev=null;if(fresh||!game||!Array.isArray(game.moves)){newGame();return;}load();showLvl();render();if(!over&&st.s.side!==game.side)askAI();}
+function tutPlay(m){const s=tut.s,fr=m&127,to=(m>>7)&127,drop=fr===127,piece=drop?(m>>14):Math.abs(s.b[fr]),cap=drop?0:s.b[to],L=LESSONS[tut.i],T=L.tasks[tut.k];
+  E.make(s,m);
+  if(!T.check({fr,to,piece,drop,s})){E.unmake(s);tut.msg=T.no||'Not that move. Try again.';tut.bad=true;sel=null;dropT=0;targets=new Map();render();return;}
+  tut.last=m;tut.k++;tut.bad=false;
+  if(tut.k>=L.tasks.length){tut.done=true;tut.msg=null;}else{tut.msg=T.yes||'Good!';s.side=1;}
+  lm=tut.done?[]:E.legal(s);sel=null;dropT=0;targets=new Map();render({fr,to,cap});}
+function tutUI(){const L=LESSONS[tut.i],n=LESSONS.length,T=L.tasks[tut.k],ic=t=>t.replace(/\[([KGRNMHSV])\]/g,(x,c)=>tokH(TL[c],true));
+  let h=`<div class="tutn">Lesson ${tut.i+1} of ${n}</div><h3>${L.title}</h3>`+L.text.map(p=>`<p>${ic(p)}</p>`).join('');
+  if(tut.msg)h+=`<p class="${tut.bad?'bad':'ok'}">${tut.msg}</p>`;
+  if(!tut.done)h+=`<p class="task">${L.tasks.length>1?`Step ${tut.k+1} of ${L.tasks.length}: `:''}${T.ask}</p>`;
+  else if(L.win)h+=`<p class="ok">${L.win}</p>`;
+  h+=`<div class="trow">`+(tut.i>0?`<button class="btn" id="tPrev">Previous</button>`:'')+`<button class="btn" id="tRe">Restart</button>`+(tut.i<n-1?`<button class="btn${tut.done?' pri':''}" id="tNext">${tut.done?'Next lesson':'Skip'}</button>`:`<button class="btn pri" id="tPlay">Play against the AI</button>`)+`<button class="btn" id="tExit">Exit tutorial</button></div>`;
+  $('tut').innerHTML=h;$('lvl').textContent='Tutorial';
+  const on=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',f);};
+  on('tPrev',()=>startTut(tut.i-1));on('tRe',()=>startTut(tut.i));on('tNext',()=>startTut(tut.i+1));on('tPlay',()=>endTut(true));on('tExit',()=>endTut(false));}
+$('bTut').addEventListener('click',()=>startTut(0));
+if(game&&Array.isArray(game.moves)){load();showLvl();render();if(!over&&st.s.side!==game.side)askAI();}
+else newGame();
+fillRic();
+}
+</script>
+</body>
+</html>
